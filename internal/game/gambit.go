@@ -604,11 +604,34 @@ func (g *Game) perform(i int, r *round) {
 		}
 	default:
 		if next, ok := g.chooseStep(g.modeFor(gb.Do)); ok {
-			move(next)
+			if g.Exp.Retreating || !g.fleesAt(next) {
+				move(next)
+			}
 		} else if m := g.adjacentMonster(); m != nil {
 			g.heroAttack(m, r)
 		}
 	}
+}
+
+// fleesAt reports whether stepping to p would set off a flee rule that does not hold where the hero stands.
+func (g *Game) fleesAt(p Pos) bool {
+	h := g.Hero
+	from := h.Pos
+	defer func() { h.Pos = from }()
+	for _, gb := range g.Config.Gambits {
+		if gb.Do != ActFlee || gb.waitsForStairs() {
+			continue
+		}
+		h.Pos = from
+		if g.entry(gb) {
+			continue
+		}
+		h.Pos = p
+		if g.entry(gb) && g.possible(gb) {
+			return true
+		}
+	}
+	return false
 }
 
 func (g *Game) modeFor(a Action) ExploreMode {
