@@ -427,6 +427,7 @@
   "doing.retreat": "Voltando para a cidade (%s) → <",
   "doing.rule": "#%d · ",
   "doing.fight": "Lutando com %s",
+  "doing.wait": "Esperando o monstro chegar",
   "doing.hunt": "Indo atrás de um monstro",
   "doing.loot": "Indo pegar um item",
   "doing.explore": "Explorando o andar %d",

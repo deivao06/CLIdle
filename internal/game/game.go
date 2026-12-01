@@ -803,6 +803,9 @@ func (g *Game) Doing() string {
 	if e.Retreating && (active < 0 || active >= g.retreatIndex()) {
 		return lang.T("doing.retreat", e.RetreatWhy)
 	}
+	if a := e.Acted - 1; a >= 0 && a < len(g.Config.Gambits) && !g.Config.Gambits[a].Do.Behavior() {
+		return g.Config.Gambits[a].Do.Label()
+	}
 	switch drive {
 	case ActIdle:
 		return lang.T("doing.idle")
@@ -815,8 +818,10 @@ func (g *Game) Doing() string {
 	if drive == ActHunt {
 		return lang.T("doing.hunt")
 	}
-	_, i := g.plan(g.modeFor(drive))
+	next, i := g.plan(g.modeFor(drive))
 	switch {
+	case i >= 0 && !e.Retreating && g.fleesAt(next):
+		return lang.T("doing.wait")
 	case i == goalMonster:
 		return lang.T("doing.hunt")
 	case i == goalItem:
