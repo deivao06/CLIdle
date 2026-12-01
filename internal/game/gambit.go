@@ -613,11 +613,12 @@ func (g *Game) perform(i int, r *round) {
 	}
 }
 
-// fleesAt reports whether stepping to p would set off a flee rule that does not hold where the hero stands.
+// fleesAt reports whether stepping to p would set off a flee rule that does not hold where the hero stands,
+// with an awake monster in sight of p that can walk to the hero.
 func (g *Game) fleesAt(p Pos) bool {
 	h := g.Hero
 	from := h.Pos
-	defer func() { h.Pos = from }()
+	flees := false
 	for _, gb := range g.Config.Gambits {
 		if gb.Do != ActFlee || gb.waitsForStairs() {
 			continue
@@ -627,7 +628,23 @@ func (g *Game) fleesAt(p Pos) bool {
 			continue
 		}
 		h.Pos = p
-		if g.entry(gb) && g.possible(gb) {
+		if flees = g.entry(gb); flees {
+			break
+		}
+	}
+	h.Pos = from
+	return flees && g.comingTo(p)
+}
+
+func (g *Game) comingTo(p Pos) bool {
+	l := g.Exp.Level
+	h := g.Hero.Pos
+	for _, m := range l.Mons {
+		if !m.Awake || m.Asleep > 0 || !l.Visible(p, m.Pos) {
+			continue
+		}
+		open := func(q Pos) bool { return l.At(q) != Door || m.OpensDoors() }
+		if _, ok := l.pathStep(m.Pos, open, func(q Pos) bool { return q == h }); ok {
 			return true
 		}
 	}
