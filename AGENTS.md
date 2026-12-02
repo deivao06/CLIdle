@@ -160,10 +160,4 @@ Os 5 marcos do design estão prontos: exploração, combate, loot/retirada, cida
 - **HP do herói (R7 da auditoria):** feito na v0.3.1 com `ArmorHPPct = 50` (fator 1 e 2 deixaram o ladino fácil demais). O dono não quer HP por nível crescendo com o andar nem CON subindo com o nível.
 - Sem o recuo por chefe forte, mortes contra chefes (andares 10, 20, 30…) aumentaram de propósito.
 
-**Ideias já combinadas para depois** (ver `docs/design.md` → "Para depois"):
-- Grupo de heróis (vários `@` com cores diferentes)
-- Prestígio (com troca de classe)
-- Itens lendários únicos
-- Cavernas e outras variações de andar
-- Mais atributos, materiais, outros prédios
-- Regras de retirada mais elaboradas
+**Próximos passos:** ver [`docs/roadmap.md`](docs/roadmap.md) (inclui o que o dono descartou).
