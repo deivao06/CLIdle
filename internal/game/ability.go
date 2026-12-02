@@ -51,7 +51,7 @@ func (g *Game) regenMana() {
 	if h.MaxMP() == 0 {
 		return
 	}
-	e.ManaAcc += ManaRegenPerStep
+	e.ManaAcc += manaRegenAcc(h.MaxMP())
 	for e.ManaAcc >= ManaRegenDiv {
 		e.ManaAcc -= ManaRegenDiv
 		h.MP = min(h.MaxMP(), h.MP+1)

@@ -344,10 +344,15 @@ var ClassMana = [NumClasses]int{Mage: 10, Cleric: 8}
 // ClassManaPerInt is the max mana each INT point gives.
 var ClassManaPerInt = [NumClasses]int{Mage: 3, Cleric: 2}
 
+// Every step a caster recovers ManaRegenPerStep/ManaRegenDiv mana plus ManaRegenPermille per mille of its max mana.
 const (
-	ManaRegenPerStep = 50
-	ManaRegenDiv     = 100
+	ManaRegenPerStep  = 50
+	ManaRegenDiv      = 100
+	ManaRegenPermille = 5
 )
+
+// manaRegenAcc is the mana a caster with maxMP recovers per step, in 1/ManaRegenDiv units.
+func manaRegenAcc(maxMP int) int { return ManaRegenPerStep + maxMP*ManaRegenPermille*ManaRegenDiv/1000 }
 
 var ClassHP = [NumClasses]classHP{Warrior: {30, 8}, Mage: {26, 5}, Rogue: {25, 6}, Cleric: {28, 7}}
 

@@ -212,7 +212,7 @@ func (h *Hero) ManaPerStep() float64 {
 	if h.MaxMP() == 0 {
 		return 0
 	}
-	return float64(ManaRegenPerStep) / ManaRegenDiv
+	return float64(manaRegenAcc(h.MaxMP())) / ManaRegenDiv
 }
 
 func (h *Hero) bonus(s Slot) int {

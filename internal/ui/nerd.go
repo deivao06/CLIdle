@@ -163,6 +163,7 @@ func (m Model) nerdRows() []prepRow {
 		}
 	}
 	add("mana_regen", num(float64(game.ManaRegenPerStep)/game.ManaRegenDiv))
+	add("mana_regen_max", fmt.Sprintf("%s%%", num(float64(game.ManaRegenPermille)/10)))
 
 	sec = lang.T("nerd.section.abilities")
 	for a := range game.NumAbilities {
