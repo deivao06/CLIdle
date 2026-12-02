@@ -458,7 +458,19 @@ func (m Model) renderMap(w, h int) string {
 	cx := clamp(hp.X-w/2, 0, game.MapW-w)
 	cy := clamp(hp.Y-h/2, 0, game.MapH-h)
 	overlay, flash, shake := m.fxLayers()
-	cx -= shake
+	return m.drawMap(l, cx-shake, cy, w, h, overlay, flash, sHero)
+}
+
+// miniMap is the part of the i-th hero's floor around them, w by h, for the guild's hero cards.
+func (m Model) miniMap(g *game.Game, i, w, h int) string {
+	m.g = g
+	hp := g.Hero.Pos
+	cx := clamp(hp.X-w/2, 0, game.MapW-w)
+	cy := clamp(hp.Y-h/2, 0, game.MapH-h)
+	return m.drawMap(g.Exp.Level, cx, cy, w, h, nil, nil, heroStyle(i))
+}
+
+func (m Model) drawMap(l *game.Level, cx, cy, w, h int, overlay, flash map[game.Pos]fxCell, hero lipgloss.Style) string {
 	var sb strings.Builder
 	for y := cy; y < cy+h; y++ {
 		if y > cy {
@@ -475,6 +487,9 @@ func (m Model) renderMap(w, h int) string {
 		for x := cx; x < cx+w; x++ {
 			p := game.Pos{X: x, Y: y}
 			ch, st := m.cell(l, p)
+			if p == m.g.Hero.Pos {
+				st = &hero
+			}
 			if o, ok := overlay[p]; ok {
 				ch, st = o.r, o.st
 			} else if f, ok := flash[p]; ok && ch != ' ' {

@@ -113,3 +113,19 @@ func TestTwelveHoursForAGuild(t *testing.T) {
 	took := time.Since(start)
 	t.Logf("12h for %d heroes in %v: %+v", len(gd.Heroes), took, s)
 }
+
+func TestGuildLogKeepsWhenEventsHappened(t *testing.T) {
+	g := heroAt(Warrior, 15, 5)
+	g.Auto = true
+	g.Guild.Advance(time.Hour.Milliseconds())
+	if g.Guild.Clock != time.Hour.Milliseconds() || len(g.Guild.Log) == 0 {
+		t.Fatalf("clock %d, %d entries", g.Guild.Clock, len(g.Guild.Log))
+	}
+	last := int64(0)
+	for _, e := range g.Guild.Log {
+		if e.At == 0 || e.At < last || e.At > g.Guild.Clock {
+			t.Fatalf("entry at %d after %d, clock %d", e.At, last, g.Guild.Clock)
+		}
+		last = e.At
+	}
+}

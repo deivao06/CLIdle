@@ -249,6 +249,13 @@ func (m Model) mouse(msg tea.MouseMsg) (tea.Model, tea.Cmd) {
 		return m, nil
 	}
 	switch msg.Button {
+	case tea.MouseButtonWheelUp, tea.MouseButtonWheelDown:
+		if m.guild && m.tab == tabGuild && hit("guildlog", msg) {
+			m.scrollLog(map[tea.MouseButton]int{tea.MouseButtonWheelUp: wheelLines, tea.MouseButtonWheelDown: -wheelLines}[msg.Button])
+			return m, nil
+		}
+	}
+	switch msg.Button {
 	case tea.MouseButtonWheelUp:
 		return m.Update(ScrollMsg(-wheelLines))
 	case tea.MouseButtonWheelDown:

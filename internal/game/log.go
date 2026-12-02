@@ -19,6 +19,8 @@ type LogEntry struct {
 	Text  string
 	Kind  LogKind
 	Count int
+	// At is the guild's Clock (Unix ms) when a guild log entry was added; zero when unknown.
+	At int64 `json:",omitempty"`
 }
 
 func (g *Game) logf(kind LogKind, format string, args ...any) {
@@ -27,7 +29,7 @@ func (g *Game) logf(kind LogKind, format string, args ...any) {
 		g.Log[n-1].Count++
 		return
 	}
-	g.Log = append(g.Log, LogEntry{text, kind, 1})
+	g.Log = append(g.Log, LogEntry{Text: text, Kind: kind, Count: 1})
 	if len(g.Log) > LogSize {
 		g.Log = g.Log[len(g.Log)-LogSize:]
 	}

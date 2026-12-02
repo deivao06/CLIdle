@@ -454,7 +454,7 @@ func (g *Game) flush(r *round) []LogEntry {
 		if r.hurt {
 			kind = LogBad
 		}
-		out = append(out, LogEntry{strings.ToUpper(line[:1]) + line[1:], kind, 1})
+		out = append(out, LogEntry{Text: strings.ToUpper(line[:1]) + line[1:], Kind: kind, Count: 1})
 	}
 	out = append(out, r.after...)
 	for _, e := range out {

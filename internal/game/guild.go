@@ -21,6 +21,9 @@ type Guild struct {
 	// AccMs is the time not yet given to the heroes; Ticket numbers the heroes waiting for the mission table.
 	AccMs  int64 `json:",omitempty"`
 	Ticket int64 `json:",omitempty"`
+	// Clock is the real time (Unix ms) the heroes have run up to, for when the guild log's events happened; the UI
+	// sets it, and Advance moves it on.
+	Clock int64 `json:",omitempty"`
 	// Buildings holds the level of each building.
 	Buildings [NumBuildings]int `json:",omitempty"`
 	// Shop is nil until the first stock is rolled; ShopMs counts the time since it was last replaced.
@@ -60,6 +63,7 @@ func (gd *Guild) Advance(ms int64) {
 	gd.AccMs += ms
 	for gd.AccMs >= GuildTickMs {
 		gd.AccMs -= GuildTickMs
+		gd.Clock += GuildTickMs
 		for _, h := range gd.Heroes {
 			h.Advance(GuildTickMs)
 		}
@@ -108,7 +112,7 @@ func (gd *Guild) mayStart(g *Game) bool {
 // note adds an important event of a hero to the guild log.
 func (g *Game) note(kind LogKind, text string) {
 	gd := g.Guild
-	gd.Log = append(gd.Log, LogEntry{Text: g.Hero.Name + ": " + text, Kind: kind})
+	gd.Log = append(gd.Log, LogEntry{Text: g.Hero.Name + ": " + text, Kind: kind, At: gd.Clock})
 	if n := len(gd.Log) - GuildLogSize; n > 0 {
 		gd.Log = gd.Log[n:]
 	}

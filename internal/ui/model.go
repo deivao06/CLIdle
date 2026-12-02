@@ -54,14 +54,17 @@ type Model struct {
 	draftBase  []game.Gambit
 	draftLevel int
 	heroTop    int
-	shown      *scrolled
-	chestPage  *int
-	lastTick   time.Time
-	rule       int
-	ruleAt     time.Time
-	savePath   string
-	lastSave   time.Time
-	saveErr    error
+	// logBack is how many guild log entries the log is scrolled back from the newest; logMax is the most it can be.
+	logBack   int
+	logMax    *int
+	shown     *scrolled
+	chestPage *int
+	lastTick  time.Time
+	rule      int
+	ruleAt    time.Time
+	savePath  string
+	lastSave  time.Time
+	saveErr   error
 
 	away       time.Duration
 	catching   bool
@@ -112,7 +115,7 @@ func (m *Model) ask(text string, do func(*Model)) {
 }
 
 func New(g *game.Game) Model {
-	return Model{g: g, guild: true, tab: tabGuild, lastTick: time.Now(), lastSave: time.Now(), progress: &atomic.Int64{}, shown: &scrolled{}, chestPage: new(int),
+	return Model{g: g, guild: true, tab: tabGuild, lastTick: time.Now(), lastSave: time.Now(), progress: &atomic.Int64{}, shown: &scrolled{}, chestPage: new(int), logMax: new(int),
 		lastDeaths: g.Deaths, lastBosses: g.BossKills, crt: g.Guild.CRT}
 }
 
@@ -139,6 +142,7 @@ func NewWithSave(g *game.Game, path string, away time.Duration, fresh bool) Mode
 func (m Model) catchUp(away time.Duration) tea.Cmd {
 	m.progress.Store(0)
 	g, progress := m.g, m.progress
+	g.Guild.Clock = m.lastTick.Add(-away).UnixMilli()
 	return func() tea.Msg {
 		return catchUpDoneMsg(g.Guild.CatchUp(away, func(f float64) { progress.Store(int64(f * 1000)); yieldToBrowser() }))
 	}
@@ -239,6 +243,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, tea.Batch(m.catchUp(gap), tick())
 		}
 		ms := gap.Milliseconds()
+		m.g.Guild.Clock = m.lastTick.UnixMilli()
 		m.g.Guild.Advance(ms)
 		m.lastTick = m.lastTick.Add(time.Duration(ms) * time.Millisecond)
 		m.collectFx(now)
@@ -349,6 +354,9 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 			if m.tab == tabHero && !m.help {
 				m.heroKey(msg.String())
+			}
+			if m.guild && m.tab == tabGuild && !m.help {
+				m.scrollLog(map[string]int{"pgup": guildLogPage, "pgdown": -guildLogPage}[msg.String()])
 			}
 		}
 	}

@@ -4,11 +4,13 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"time"
 
 	"clidle/internal/game"
 	"clidle/internal/lang"
 
 	"github.com/charmbracelet/lipgloss"
+	zone "github.com/lrstanley/bubblezone"
 )
 
 const (
@@ -52,11 +54,8 @@ func (m *Model) spendFree(h *game.Game) {
 
 func (m Model) guildRows() []prepRow {
 	var rows []prepRow
-	for i, h := range m.g.Guild.Heroes {
-		card := func(w int) []string {
-			return heroCard(h, i, min(w, heroCardMaxW), m.lastTick.UnixMilli()/corridorStepMs)
-		}
-		rows = append(rows, prepRow{section: lang.T("guild.section.heroes"), card: card, act: func(m *Model) { m.openHero(h) }})
+	for _, h := range m.g.Guild.Heroes {
+		rows = append(rows, prepRow{section: lang.T("guild.section.heroes"), act: func(m *Model) { m.openHero(h) }})
 	}
 	return rows
 }
@@ -143,49 +142,136 @@ func ellipsis(s string, w int) string {
 	return truncate(s, max(0, w-1)) + "…"
 }
 
-// viewGuild is the guild's main screen: the heroes, the tavern above them when there is room, and the guild
-// log with the rest of the height.
+// viewGuild is the guild's main screen: the tavern with the guild log beside it, then a card for each hero
+// with a peek at their floor. Without room beside the tavern, the log goes under the cards.
 func (m Model) viewGuild(h int) string {
 	const logMin = 3
 	avail := h - 1
-	need := 2 + 2*len(m.g.Guild.Heroes)
-	listW := heroCardMaxW + 2
-	logW := m.w - listW - 2
-	wide := logW >= guildLogMinW
-	logBelow := logMin
-	if wide {
-		logBelow = 0
+	art := m.tavern(nil)
+	artW, artH := lipgloss.Width(art), lipgloss.Height(art)
+	logW := m.w - artW - 3
+	beside := logW >= guildLogMinW
+	logTitle := m.guildLogTitle()
+	if beside && avail-artH-1 >= 1+heroCardH {
+		side := lipgloss.NewStyle().MaxWidth(logW).Render(logTitle + "\n" + m.guildLog(logW, artH-1))
+		top := lipgloss.JoinHorizontal(lipgloss.Top, art, "   ", side)
+		return top + "\n\n" + m.heroGrid(m.w, avail-artH-1)
 	}
-	var scene []string
-	if art := m.tavern(nil); avail-lipgloss.Height(art)-need >= logBelow {
-		scene = []string{lipgloss.PlaceHorizontal(m.w, lipgloss.Center, art)}
-	}
-	sceneH := 0
-	if len(scene) > 0 {
-		sceneH = lipgloss.Height(scene[0])
-	}
-	if wide {
-		bodyH := max(2, avail-sceneH)
-		list := m.viewRows(nil, m.guildRows(), listW, bodyH)
-		list = lipgloss.NewStyle().Width(listW).Height(bodyH).MaxHeight(bodyH).Render(list)
-		side := strings.Join([]string{"", sSection.Render(lang.T("guild.log.title")), m.guildLog(logW, bodyH-2)}, "\n")
-		side = lipgloss.NewStyle().MaxWidth(logW).Render(side)
-		body := lipgloss.JoinHorizontal(lipgloss.Top, list, "  ", side)
-		return strings.Join(append(scene, body), "\n")
-	}
-	listH := max(1, min(need, avail-sceneH-logMin))
-	logH := max(1, avail-sceneH-listH)
-	list := m.viewRows(nil, m.guildRows(), m.w, listH)
-	list = lipgloss.NewStyle().Height(listH).MaxHeight(listH).Render(list)
-	list = strings.Join(append(scene, list), "\n")
-	return strings.Join([]string{list, sSection.Render(lang.T("guild.log.title")), m.guildLog(m.w-2, logH)}, "\n")
+	logH := max(1, min(logMin, avail-1-heroCardH-1))
+	grid := m.heroGrid(m.w, avail-1-logH)
+	return strings.Join([]string{grid, logTitle, m.guildLog(m.w-2, logH)}, "\n")
 }
 
+const (
+	heroCardMinW = 36
+	heroCardGap  = 2
+	heroMapH     = 5
+	// heroCardH is a card's height with the gap under it: two lines of text and the map.
+	heroCardH = 2 + heroMapH + 1
+)
+
+// heroGrid lays the hero cards in as many columns as fit w, and keeps the cursor's row in sight.
+func (m Model) heroGrid(w, h int) string {
+	heroes := m.g.Guild.Heroes
+	cols := clamp((w+heroCardGap)/(heroCardMinW+heroCardGap), 1, max(1, len(heroes)))
+	cw := min(heroCardMaxW, (w-heroCardGap*(cols-1))/cols)
+	frame := m.lastTick.UnixMilli() / corridorStepMs
+	var lines []string
+	for row := 0; row*cols < len(heroes); row++ {
+		var cards []string
+		for i := row * cols; i < min(len(heroes), (row+1)*cols); i++ {
+			cards = append(cards, m.heroCell(heroes[i], i, cw, frame))
+			if i < (row+1)*cols-1 {
+				cards = append(cards, strings.Repeat(" ", heroCardGap))
+			}
+		}
+		lines = append(lines, strings.Split(lipgloss.JoinHorizontal(lipgloss.Top, cards...), "\n")...)
+		lines = append(lines, "")
+	}
+	head := []string{sSection.Render(lang.T("guild.section.heroes"))}
+	avail := max(1, h-len(head))
+	top := clamp((m.cursor/cols)*heroCardH-avail/2+heroCardH/2, 0, max(0, len(lines)-avail))
+	*m.shown = scrolled{top, max(0, len(lines)-avail)}
+	lines = lines[top:min(len(lines), top+avail)]
+	return strings.Join(append(head, lines...), "\n")
+}
+
+// heroCell is the i-th hero's card: the two lines of heroCard, then their floor around them.
+func (m Model) heroCell(h *game.Game, i, w int, frame int64) string {
+	prefix := "  "
+	if i == m.cursor {
+		prefix = sTabOn.Render("›") + " "
+	}
+	text := heroCard(h, i, w-2, frame)
+	lines := []string{prefix + text[0], "  " + text[1]}
+	if h.Exp != nil {
+		for _, l := range strings.Split(m.miniMap(h, i, w-6, heroMapH), "\n") {
+			lines = append(lines, "      "+l)
+		}
+	}
+	for len(lines) < heroCardH-1 {
+		lines = append(lines, "")
+	}
+	for j, l := range lines {
+		lines[j] = zone.Mark(fmt.Sprintf("row:%d.%d", i, j), l+strings.Repeat(" ", max(0, w-lipgloss.Width(l))))
+	}
+	return strings.Join(lines, "\n")
+}
+
+const guildLogPage = 5
+
+func (m *Model) scrollLog(n int) {
+	m.logBack = clamp(m.logBack+n, 0, *m.logMax)
+}
+
+// guildLogTitle is the log's title, with how many newer entries are hidden when it is scrolled back.
+func (m Model) guildLogTitle() string {
+	title := sSection.Render(lang.T("guild.log.title"))
+	if m.logBack > 0 {
+		title += "  " + sMuted.Render(lang.T("guild.log.back", m.logBack))
+	}
+	return title
+}
+
+// guildLog is the last h entries of the guild log, or older ones when scrolled back, one line each with the
+// time it happened.
 func (m Model) guildLog(w, h int) string {
-	if len(m.g.Guild.Log) == 0 {
+	log := m.g.Guild.Log
+	if len(log) == 0 {
 		return sMuted.Render(lang.T("guild.log.empty"))
 	}
-	return m.renderLog(m.g.Guild.Log, w, h)
+	*m.logMax = max(0, len(log)-h)
+	back := min(m.logBack, *m.logMax)
+	end := len(log) - back
+	lines := make([]string, 0, h)
+	for _, e := range log[max(0, end-h):end] {
+		lines = append(lines, sMuted.Render(m.logTime(e.At))+" "+m.guildLogStyle(e).Render(ellipsis(e.Text, w-6)))
+	}
+	return zone.Mark("guildlog", strings.Join(lines, "\n"))
+}
+
+// guildLogStyle is the color of the hero's @ for their entry in the guild log; deaths stay red.
+func (m Model) guildLogStyle(e game.LogEntry) lipgloss.Style {
+	if e.Kind != game.LogBad {
+		for i, h := range m.g.Guild.Heroes {
+			if strings.HasPrefix(e.Text, h.Hero.Name+": ") {
+				return heroStyle(i).Bold(false)
+			}
+		}
+	}
+	return logStyles[e.Kind]
+}
+
+// logTime is when a guild log entry happened: today's show the hour, older ones the day.
+func (m Model) logTime(at int64) string {
+	if at == 0 {
+		return "     "
+	}
+	t := time.UnixMilli(at)
+	if y, mo, d := t.Date(); y == m.lastTick.Year() && mo == m.lastTick.Month() && d == m.lastTick.Day() {
+		return t.Format("15:04")
+	}
+	return t.Format(lang.T("guild.log.date"))
 }
 
 // guildAction is what enter does on the open guild tab, for the footer.
