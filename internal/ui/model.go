@@ -407,6 +407,13 @@ func (m *Model) prepKey(key string) {
 	rows := m.rows()
 	m.cursor = clamp(m.cursor, 0, len(rows)-1)
 	r := rows[m.cursor]
+	if m.guild && m.tab == tabGuild && m.alloc == nil && m.pick == nil {
+		cols := m.heroCols(m.w)
+		if n, ok := map[string]int{"left": -1, "h": -1, "right": 1, "l": 1, "up": -cols, "k": -cols, "down": cols, "j": cols}[key]; ok {
+			m.cursor = clamp(m.cursor+n, 0, len(rows)-1)
+			return
+		}
+	}
 	switch key {
 	case "up", "k":
 		m.cursor = max(0, m.cursor-1)

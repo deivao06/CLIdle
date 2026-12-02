@@ -173,7 +173,7 @@ const (
 // heroGrid lays the hero cards in as many columns as fit w, and keeps the cursor's row in sight.
 func (m Model) heroGrid(w, h int) string {
 	heroes := m.g.Guild.Heroes
-	cols := clamp((w+heroCardGap)/(heroCardMinW+heroCardGap), 1, max(1, len(heroes)))
+	cols := m.heroCols(w)
 	cw := min(heroCardMaxW, (w-heroCardGap*(cols-1))/cols)
 	frame := m.lastTick.UnixMilli() / corridorStepMs
 	var lines []string
@@ -194,6 +194,11 @@ func (m Model) heroGrid(w, h int) string {
 	*m.shown = scrolled{top, max(0, len(lines)-avail)}
 	lines = lines[top:min(len(lines), top+avail)]
 	return strings.Join(append(head, lines...), "\n")
+}
+
+// heroCols is how many hero cards fit side by side in w.
+func (m Model) heroCols(w int) int {
+	return clamp((w+heroCardGap)/(heroCardMinW+heroCardGap), 1, max(1, len(m.g.Guild.Heroes)))
 }
 
 // heroCell is the i-th hero's card: the two lines of heroCard, then their floor around them.

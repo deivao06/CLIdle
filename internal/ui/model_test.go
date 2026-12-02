@@ -476,3 +476,28 @@ func TestShopWithoutGoldNeverOpensThePicker(t *testing.T) {
 		t.Fatal("the picker opened without gold to pay")
 	}
 }
+
+func TestGuildCursorMovesAcrossTheHeroGrid(t *testing.T) {
+	g := game.New(1, game.Warrior)
+	gd := g.Guild
+	gd.Buildings[game.Lodging] = 5
+	for range 3 {
+		gd.Gold = 1e6
+		var pts [game.NumTraits]int
+		pts[0] = game.NewHero(game.Rogue).FreePoints
+		if _, err := gd.Hire(-1, "Corvo", game.Rogue, pts); err != nil {
+			t.Fatal(err)
+		}
+	}
+	m := New(g)
+	m.w, m.h = 2*heroCardMinW+heroCardGap, 30
+	for _, step := range []struct {
+		key  string
+		want int
+	}{{"right", 1}, {"down", 3}, {"left", 2}, {"up", 0}, {"up", 0}, {"down", 2}, {"down", 3}} {
+		m.prepKey(step.key)
+		if m.cursor != step.want {
+			t.Fatalf("%s: cursor %d, want %d", step.key, m.cursor, step.want)
+		}
+	}
+}
