@@ -182,6 +182,23 @@ func TestLabGoesDownOnlyToFloorsThatExist(t *testing.T) {
 	}
 }
 
+func TestLabStartsOnTheChosenFloor(t *testing.T) {
+	s := DefaultScenario()
+	s.EditFloor(2).Toggle(4)
+	s.EditFloor(3).Toggle(4)
+	s.Start = 2
+	if g := NewLab(s); g.Exp.Level.Depth != 2 {
+		t.Fatalf("starts on floor %d", g.Exp.Level.Depth)
+	}
+	if g := runLab(t, s); g.Lab().End != LabDown || g.Exp.Level.Depth != 3 {
+		t.Fatalf("end %v on floor %d", g.Lab().End, g.Exp.Level.Depth)
+	}
+	s.Start = 5
+	if g := NewLab(s); g.Exp.Level.Depth != 1 {
+		t.Fatalf("missing start floor: starts on %d", g.Exp.Level.Depth)
+	}
+}
+
 func TestLabFloorLooksTheSameWhateverHappensAbove(t *testing.T) {
 	s := fourRooms()
 	s.EditFloor(2).Toggle(4)

@@ -48,6 +48,7 @@ type Scenario struct {
 	Gambits []Gambit
 	Mode    ExploreMode
 	Floors  []LabFloor
+	Start   int
 }
 
 // DefaultScenario is a level 1 warrior on floor 1, which has a single room with both stairs.
@@ -63,6 +64,19 @@ func (s *Scenario) Floor(depth int) *LabFloor {
 	for i := range s.Floors {
 		if f := &s.Floors[i]; f.Depth == depth && f.Exists() {
 			return f
+		}
+	}
+	return nil
+}
+
+// StartFloor is where the run begins: the floor at Start, or the first floor when that one does not exist.
+func (s *Scenario) StartFloor() *LabFloor {
+	if f := s.Floor(s.Start); f != nil {
+		return f
+	}
+	for i := range s.Floors {
+		if s.Floors[i].Exists() {
+			return &s.Floors[i]
 		}
 	}
 	return nil
@@ -256,7 +270,7 @@ type LabRun struct {
 	sc      Scenario
 }
 
-// NewLab builds a game whose only expedition starts on the scenario's first floor and goes down only
+// NewLab builds a game whose only expedition starts on the scenario's start floor and goes down only
 // to floors that exist. Without floors there is no expedition.
 func NewLab(s Scenario) *Game {
 	h := s.hero()
@@ -266,9 +280,9 @@ func NewLab(s Scenario) *Game {
 	g.Config.Gambits = slices.Clone(s.Gambits)
 	g.Config.Mode = s.Mode
 	s.Prune()
-	if len(s.Floors) > 0 {
+	if f := s.StartFloor(); f != nil {
 		g.Exp = &Expedition{Num: 1, Seed: seed, RNG: NewRNG(seed), StartEquip: h.Equip}
-		g.enterLab(&s.Floors[0])
+		g.enterLab(f)
 	}
 	return g
 }

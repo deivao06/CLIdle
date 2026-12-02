@@ -21,6 +21,7 @@ func TestLabCodeRoundTrip(t *testing.T) {
 	f.Toggle(4)
 	f.Down = 4
 	f.Mons[1] = []LabMon{{Kind: 3, Depth: 9, Count: 4}, {Kind: 2, Boss: true, Depth: 20, Count: 1}}
+	custom.Start = 12
 	for _, s := range []Scenario{DefaultScenario(), bossScenario(Cleric, 60, 3, Rare, true), custom} {
 		t.Logf("%2d chars: %s", len(s.Code()), s.Code())
 		got, err := ParseCode(s.Code())
@@ -30,6 +31,14 @@ func TestLabCodeRoundTrip(t *testing.T) {
 	}
 	if c := bossScenario(Warrior, 60, 1, Common, false).Code(); len(c) > 24 {
 		t.Fatalf("boss fight code %q is %d long", c, len(c))
+	}
+}
+
+func TestLabCodeReadsVersionZero(t *testing.T) {
+	got, err := ParseCode("CMIRMSag8EFfbhXT-_vo")
+	want, _ := ParseCode(bossScenario(Rogue, 30, 2, Rare, true).Code())
+	if err != nil || fmt.Sprint(got) != fmt.Sprint(want) {
+		t.Fatalf("%v\n got %v\nwant %v", err, got, want)
 	}
 }
 

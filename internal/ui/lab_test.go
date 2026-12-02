@@ -52,7 +52,7 @@ func TestLabSavedRuleGoesToTheScenario(t *testing.T) {
 }
 
 func TestLabSeedIsTyped(t *testing.T) {
-	l := labPress(NewLab(), "4", "down", "down", "enter", "backspace", "4", "x", "2", "q", "enter")
+	l := labPress(NewLab(), "4", "down", "down", "down", "enter", "backspace", "4", "x", "2", "q", "enter")
 	if l.sc.Seed != 42 || l.st.typing {
 		t.Fatalf("seed %d", l.sc.Seed)
 	}
@@ -67,7 +67,7 @@ func TestLabNewFloorStartsEmpty(t *testing.T) {
 	if l.st.floor != 2 || l.sc.Floor(2) != nil {
 		t.Fatal("floor 2 should not exist yet")
 	}
-	l = labPress(l, "down", "down", "down", "right", "enter", "enter")
+	l = labPress(l, "down", "down", "down", "down", "right", "enter", "enter")
 	if f := l.sc.Floor(2); f == nil || !f.Rooms[2] || f.Up != 2 || !l.st.inRoom {
 		t.Fatalf("enter opens room 3 and its first row turns it on: %+v", l.sc.Floors)
 	}

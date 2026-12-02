@@ -145,7 +145,7 @@ func (l Lab) effectRows(sec string, lg *game.LabGear, i int) []prepRow {
 }
 
 // labGridRow is the first of the three rows of the room grid on the floor page.
-const labGridRow = 3
+const labGridRow = 4
 
 func (l Lab) floorRows() []prepRow {
 	sc, st := l.sc, l.st
@@ -156,10 +156,16 @@ func (l Lab) floorRows() []prepRow {
 		value += lang.T("lab.floor.missing")
 	}
 	var floors []string
+	var depths []int
 	for _, fl := range sc.Floors {
 		if fl.Exists() {
 			floors = append(floors, fmt.Sprint(fl.Depth))
+			depths = append(depths, fl.Depth)
 		}
+	}
+	start := lang.T("lab.none")
+	if f := sc.StartFloor(); f != nil {
+		start = fmt.Sprint(f.Depth)
 	}
 	list := lang.T("lab.none")
 	if len(floors) > 0 {
@@ -176,6 +182,14 @@ func (l Lab) floorRows() []prepRow {
 		labRow(sec, lang.T("lab.depth"), value, lang.T("lab.depth.desc", list), func(d int) {
 			st.floor = clamp(st.floor+d, 1, labMaxDepth)
 		}),
+		labRow(sec, lang.T("lab.start"), start, lang.T("lab.start.desc"), func(d int) {
+			if len(depths) == 0 {
+				return
+			}
+			i := max(0, slices.Index(depths, sc.StartFloor().Depth))
+			cycle(&i, sign(d), len(depths))
+			sc.Start = depths[i]
+		}),
 		cfgRow(sec, "prep.mode", lang.T([...]string{"prep.mode.explore", "prep.mode.descend"}[sc.Mode]), func(int) {
 			sc.Mode = 1 - sc.Mode
 		}),
@@ -183,7 +197,7 @@ func (l Lab) floorRows() []prepRow {
 			act: func(*Model) { st.typing, st.field, st.buf = true, fieldSeed, fmt.Sprint(sc.Seed) }},
 	}
 	if st.typing && st.field == fieldSeed {
-		rows[2].style = sTitle
+		rows[3].style = sTitle
 	}
 	if st.inRoom {
 		return l.roomRows(f)

@@ -7,8 +7,8 @@ import (
 	"slices"
 )
 
-// labCodeVersion is the format of Scenario.Code; it takes the first two bits.
-const labCodeVersion = 0
+// labCodeVersion is the format of Scenario.Code; it takes the first two bits. Version 1 added Start.
+const labCodeVersion = 1
 
 var errLabCode = errors.New("invalid playground code")
 
@@ -166,6 +166,7 @@ func (s Scenario) Code() string {
 			}
 		}
 	}
+	w.num(s.Start)
 	depth, up := 1, 0
 	if len(s.Floors) > 0 {
 		depth = s.Floors[0].Depth
@@ -212,7 +213,8 @@ func ParseCode(code string) (Scenario, error) {
 		return Scenario{}, errLabCode
 	}
 	r := &bitReader{buf: buf}
-	if r.fixed(2) != labCodeVersion {
+	version := r.fixed(2)
+	if version > labCodeVersion {
 		return Scenario{}, errLabCode
 	}
 	var s Scenario
@@ -266,6 +268,9 @@ func ParseCode(code string) (Scenario, error) {
 			}
 		}
 		s.Floors = append(s.Floors, f)
+	}
+	if version >= 1 {
+		s.Start = r.upTo(100000)
 	}
 	depth, up := 1, 0
 	if len(s.Floors) > 0 {
