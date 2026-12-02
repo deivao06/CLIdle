@@ -467,7 +467,7 @@ func (m Model) miniMap(g *game.Game, i, w, h int) string {
 	hp := g.Hero.Pos
 	cx := clamp(hp.X-w/2, 0, game.MapW-w)
 	cy := clamp(hp.Y-h/2, 0, game.MapH-h)
-	return m.drawMap(g.Exp.Level, cx, cy, w, h, nil, nil, heroStyle(i))
+	return m.drawMap(g.Exp.Level, cx, cy, w, h, nil, m.flashes(g.Exp.Level), heroStyle(i))
 }
 
 func (m Model) drawMap(l *game.Level, cx, cy, w, h int, overlay, flash map[game.Pos]fxCell, hero lipgloss.Style) string {

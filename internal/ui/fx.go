@@ -3,6 +3,7 @@ package ui
 import (
 	"fmt"
 	"math"
+	"slices"
 	"time"
 
 	"clidle/internal/game"
@@ -48,24 +49,48 @@ type fxCell struct {
 	st *lipgloss.Style
 }
 
+// collectFx turns the open hero's events into effects, and every hero's on the guild screen for their cards.
 func (m *Model) collectFx(now time.Time) {
-	var lvl *game.Level
-	if m.g.Exp != nil {
-		lvl = m.g.Exp.Level
+	heroes := m.g.Guild.Heroes
+	if !slices.Contains(heroes, m.g) {
+		heroes = append([]*game.Game{m.g}, heroes...)
+	}
+	levels := map[*game.Level]bool{}
+	for _, h := range heroes {
+		if h.Exp != nil {
+			levels[h.Exp.Level] = true
+		}
 	}
 	keep := m.fx[:0]
 	for _, f := range m.fx {
-		if f.lvl == lvl && now.Sub(f.at) < fxLife {
+		if levels[f.lvl] && now.Sub(f.at) < fxLife {
 			keep = append(keep, f)
 		}
 	}
 	m.fx = keep
-	if lvl != nil {
-		for _, e := range m.g.Events {
-			m.fx = append(m.fx, fx{Event: e, at: now, lvl: lvl})
+	for _, h := range heroes {
+		if h.Exp != nil && (h == m.g || m.guild) {
+			for _, e := range h.Events {
+				m.fx = append(m.fx, fx{Event: e, at: now, lvl: h.Exp.Level})
+			}
+		}
+		h.Events = h.Events[:0]
+	}
+}
+
+// flashes are the tiles of a level that blink now: whoever struck and whoever was hurt.
+func (m Model) flashes(l *game.Level) map[game.Pos]fxCell {
+	flash := map[game.Pos]fxCell{}
+	if m.g.Guild.Effects == game.EffectsOff {
+		return flash
+	}
+	for _, f := range m.fx {
+		_, _, fl := floatText(f.Event)
+		if age := m.lastTick.Sub(f.at); f.lvl == l && fl != nil && age >= 0 && age < fxFlash {
+			flash[f.Pos] = fxCell{st: fl}
 		}
 	}
-	m.g.Events = m.g.Events[:0]
+	return flash
 }
 
 // fxLayers returns the floating numbers and flashes to draw over the map, and the camera shake offset.
@@ -75,15 +100,19 @@ func (m Model) fxLayers() (overlay, flash map[game.Pos]fxCell, shake int) {
 	if m.g.Guild.Effects == game.EffectsOff {
 		return overlay, flash, 0
 	}
+	var lvl *game.Level
+	if m.g.Exp != nil {
+		lvl = m.g.Exp.Level
+	}
 	for _, f := range m.fx {
-		if age := m.lastTick.Sub(f.at); age >= 0 && full {
+		if age := m.lastTick.Sub(f.at); age >= 0 && full && f.lvl == lvl {
 			m.moment(f, age, overlay)
 		}
 	}
 	for _, f := range m.fx {
 		age := m.lastTick.Sub(f.at)
 		text, st, fl := floatText(f.Event)
-		if age < 0 || age >= fxFloat || text == "" {
+		if age < 0 || age >= fxFloat || text == "" || f.lvl != lvl {
 			continue
 		}
 		if full && f.Big && age < fxShake {
