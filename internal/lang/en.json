@@ -1049,8 +1049,6 @@
   "lab.pos.8": "bottom right",
   "lab.section.config": "Settings",
   "lab.tab.config": "Settings",
-  "lab.floor.none": "Floor %d has no rooms, so it does not exist. Turn on a room in the grid.",
-  "lab.preview": "Floor %d",
   "lab.no_floors": "No floor exists yet. Turn on a room on tab 4.",
   "lab.state.empty": "no floor",
   "lab.state.floor": " · floor %d",

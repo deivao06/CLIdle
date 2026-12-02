@@ -88,6 +88,7 @@ func NewLab() Lab {
 	sc := game.DefaultScenario()
 	l := Lab{sc: &sc, st: &labState{floor: 1, col: 1, room: game.LabRooms / 2}, rp: &replayState{speed: 2}, speed: slices.Index(labSpeeds, 100)}
 	l.Model = New(game.NewLab(sc))
+	l.tab = labMap
 	l.built = fmt.Sprint(sc)
 	return l
 }
@@ -438,34 +439,46 @@ func (l Lab) view() string {
 	return lipgloss.JoinVertical(lipgloss.Left, l.header()+"\n", body, l.footer())
 }
 
-// viewMap is the right column: the run, or on the floor page a preview of the floor being edited.
+// viewMap is the right column on every page but the replay: the run, the hero panel in two columns under it
+// and the log in what is left.
 func (l Lab) viewMap(h int) string {
 	if l.tab == labReplay {
 		return l.replayMap(h)
 	}
 	m := l.Model
 	m.w = game.MapW
-	if l.tab == labFloor {
-		g := game.LabPreview(*l.sc, l.st.floor)
-		if g == nil {
-			return sMuted.Render(lang.T("lab.floor.none", l.st.floor))
-		}
-		m.g, m.fx, m.seeAll = g, nil, true
-		g.Guild.Effects = l.g.Guild.Effects
-		return sTitle.Render(lang.T("lab.preview", l.st.floor)) + "\n" + m.renderMap(game.MapW, min(game.MapH, h-1))
-	}
 	if l.g.Exp == nil {
 		return sMuted.Render(lang.T("lab.no_floors"))
 	}
 	m.seeAll = l.seeAll
-	return m.viewDungeon(h)
+	rule := ""
+	if n := m.actingRule(); n > 0 {
+		rule = lang.T("doing.rule", n)
+	}
+	style := sDoing
+	if l.g.Exp.Retreating {
+		style = sWarn
+	}
+	half := game.MapW/2 - 1
+	lines := strings.Split(strings.TrimRight(m.heroPanel(half, h, false), "\n"), "\n")
+	cut := max(0, slices.Index(lines, ""))
+	panel := lipgloss.JoinHorizontal(lipgloss.Top, lipgloss.NewStyle().Width(half+2).Render(strings.Join(lines[:cut], "\n")),
+		strings.Join(lines[cut+1:][:min(len(lines)-cut-1, cut+1)], "\n"))
+	mapH := clamp(h-2-lipgloss.Height(panel), dungeonMapMinH, game.MapH)
+	out := lipgloss.JoinVertical(lipgloss.Left, m.renderMap(game.MapW, mapH), style.Render(truncate("▸ "+rule+l.g.Doing(), game.MapW)), "", panel)
+	if logH := h - lipgloss.Height(out) - 1; logH > 0 {
+		out = lipgloss.JoinVertical(lipgloss.Left, out, "", m.renderLog(l.g.Log, game.MapW, logH))
+	}
+	return lipgloss.NewStyle().MaxHeight(h).Render(out)
 }
 
-// viewPage is the left column: the hero on the map page, the page's list on the others.
+// viewPage is the left column: the full log on the map page, the page's list on the others.
 func (l Lab) viewPage(w, h int) string {
 	if l.tab == labMap {
-		pw := min(heroColW, w-2)
-		return l.heroPanel(pw, h, true) + l.heroAbilityNames(pw)
+		if l.g.Exp == nil {
+			return ""
+		}
+		return l.renderLog(l.g.Log, w, h)
 	}
 	if l.tab == labReplay {
 		head := l.replayHead(w)

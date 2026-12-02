@@ -1049,8 +1049,6 @@
   "lab.pos.8": "embaixo à direita",
   "lab.section.config": "Configuração",
   "lab.tab.config": "Config",
-  "lab.floor.none": "O andar %d não tem salas, então não existe. Ligue uma sala na grade.",
-  "lab.preview": "Andar %d",
   "lab.no_floors": "Nenhum andar existe ainda. Ligue uma sala na aba 4.",
   "lab.state.empty": "sem andar",
   "lab.state.floor": " · andar %d",
