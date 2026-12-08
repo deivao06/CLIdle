@@ -95,7 +95,16 @@ type Item struct {
 	Forged  int `json:",omitempty"`
 	Floor   int `json:",omitempty"`
 	Effects []ItemEffect
+	Unique  Unique `json:",omitempty"`
 }
+
+// Unique marks a one-of-a-kind item with its own power.
+type Unique int
+
+const (
+	NoUnique Unique = iota
+	CandyCane
+)
 
 func (it *Item) Bonus() int { return it.Base + it.Forged }
 
@@ -171,6 +180,9 @@ func (it *Item) StatLabel() string {
 	}
 	for _, f := range it.Effects {
 		s += ", " + f.Label()
+	}
+	if it.Unique == CandyCane {
+		s += ", " + lang.T("unique.candy_cane", fmt.Sprintf("%.1f", CaneWipeChance*100))
 	}
 	return s
 }

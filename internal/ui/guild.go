@@ -255,16 +255,17 @@ func (m Model) guildLog(w, h int) string {
 	return zone.Mark("guildlog", strings.Join(lines, "\n"))
 }
 
-// guildLogStyle is the color of the hero's @ for their entry in the guild log; deaths stay red.
+// guildLogStyle is the color of the hero's @ for their entry in the guild log; deaths stay red and unique items
+// keep their rainbow.
 func (m Model) guildLogStyle(e game.LogEntry) lipgloss.Style {
-	if e.Kind != game.LogBad {
+	if e.Kind != game.LogBad && e.Kind != game.LogUnique {
 		for i, h := range m.g.Guild.Heroes {
 			if strings.HasPrefix(e.Text, h.Hero.Name+": ") {
 				return heroStyle(i).Bold(false)
 			}
 		}
 	}
-	return logStyles[e.Kind]
+	return logStyle(e.Kind)
 }
 
 // logTime is when a guild log entry happened: today's show the hour, older ones the day.

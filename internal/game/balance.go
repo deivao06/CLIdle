@@ -499,6 +499,25 @@ type XmasGood struct {
 	Price   int
 }
 
+// During the event a monster is a snowman with SnowmanChance (one ornament when killed) and a boss is Krampus with
+// KrampusChance: KrampusPower times as strong, KrampusOrnamentsMin–Max ornaments and the Candy Cane with
+// CaneDropChance. The Candy Cane wipes out the floor's monsters but the boss with CaneWipeChance per attack.
+const (
+	SnowmanChance       = 0.25
+	KrampusChance       = 0.50
+	KrampusPower        = 1.20
+	KrampusOrnamentsMin = 10
+	KrampusOrnamentsMax = 20
+	CaneDropChance      = 0.25
+	CaneWipeChance      = 0.005
+)
+
+var (
+	SnowmanKind = MonsterKind{Glyph: '8', Name: "monster.snowman", Color: "255"}
+	KrampusKind = MonsterKind{Glyph: 'K', Name: "boss.krampus", Color: "196"}
+	CaneEffects = []ItemEffect{{LifeSteal, 15}, {Crit, 15}}
+)
+
 var XmasShop = []XmasGood{
 	{Helmet, 0, "item.xmas_hat", []ItemEffect{{XPBoost, 15}, {GoldFind, 30}}, 500},
 	{Boots, 0, "item.reindeer_boots", []ItemEffect{{GoldFind, 30}, {Vigor, 15}}, 500},

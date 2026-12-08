@@ -191,6 +191,7 @@ func (g *Game) enterLevel(depth int) {
 			room++
 		}
 		m := spawnMonster(e.RNG, depth)
+		g.snowman(m)
 		m.Pos = l.RandomFloor(e.RNG, room)
 		l.Mons = append(l.Mons, m)
 	}
@@ -198,6 +199,7 @@ func (g *Game) enterLevel(depth int) {
 	g.placeGift(startRoom)
 	if g.Floor(depth)%BossEvery == 0 {
 		b := spawnBoss(depth)
+		g.krampus(b)
 		b.Pos = l.RandomFloor(e.RNG, l.RoomAt(l.Down))
 		l.Mons = append(l.Mons, b)
 	}
@@ -492,6 +494,9 @@ func (g *Game) heroAttack(m *Monster, r *round) {
 	name := lang.T(m.Info().Name)
 	sneak := h.Has(SneakAttack) && (!m.Awake || m.HP == m.MaxHP)
 	m.Awake = true
+	if g.caneWipe(r) && !m.Boss {
+		return
+	}
 	miss := h.MissChance(m.Dex)
 	if e.RNG.Chance(miss) {
 		g.emit(Event{Kind: EventMiss, Pos: m.Pos})
@@ -543,6 +548,10 @@ func (g *Game) hurt(m *Monster, d int, r *round) bool {
 	e.Gold = addGold(e.Gold, gold)
 	g.Kills++
 	r.after = append(r.after, LogEntry{Text: lang.T("log.kill", name, xp, Num(gold)), Kind: LogGood})
+	if m.Xmas && !m.Boss {
+		e.Ornaments++
+		r.after = append(r.after, LogEntry{Text: lang.T("log.snowman_ornament"), Kind: LogLegendary})
+	}
 	if m.Boss {
 		g.killBoss(m, r)
 	}
@@ -560,6 +569,9 @@ func (g *Game) killBoss(m *Monster, r *round) {
 	e := g.Exp
 	g.BossKills++
 	depth := e.Level.Depth
+	if m.Xmas {
+		g.killKrampus(m, r)
+	}
 	rarity := Rare
 	switch roll := e.RNG.Float(); {
 	case roll < BossLegendaryChance:

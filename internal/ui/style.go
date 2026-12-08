@@ -1,6 +1,8 @@
 package ui
 
 import (
+	"time"
+
 	"clidle/internal/game"
 
 	"github.com/charmbracelet/lipgloss"
@@ -49,6 +51,31 @@ var rarityStyles = [...]lipgloss.Style{
 
 func rarityStyle(r game.Rarity) lipgloss.Style { return rarityStyles[r] }
 
+// rainbowColors are what a unique item's name cycles through, one every rainbowMs.
+var rainbowColors = []string{"196", "208", "226", "46", "51", "33", "201"}
+
+const rainbowMs = 180
+
+func rainbow() lipgloss.Style {
+	c := rainbowColors[time.Now().UnixMilli()/rainbowMs%int64(len(rainbowColors))]
+	return lipgloss.NewStyle().Foreground(lipgloss.Color(c)).Bold(true)
+}
+
+// itemStyle is the item's rarity color, or the rainbow for a unique item.
+func itemStyle(it *game.Item) lipgloss.Style {
+	if it.Unique != game.NoUnique {
+		return rainbow()
+	}
+	return rarityStyles[it.Rarity]
+}
+
+func logStyle(k game.LogKind) lipgloss.Style {
+	if k == game.LogUnique {
+		return rainbow()
+	}
+	return logStyles[k]
+}
+
 func floorItemStyle(f *game.FloorItem) *lipgloss.Style {
 	switch {
 	case f.Gift:
@@ -58,7 +85,8 @@ func floorItemStyle(f *game.FloorItem) *lipgloss.Style {
 	case f.Potion:
 		return &sPotion
 	}
-	return &rarityStyles[f.Item.Rarity]
+	st := itemStyle(f.Item)
+	return &st
 }
 
 var monsterStyles = map[rune]*lipgloss.Style{}

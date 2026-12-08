@@ -109,3 +109,86 @@ func TestBuyXmasTradesOrnaments(t *testing.T) {
 		t.Fatal("bought outside Christmas")
 	}
 }
+
+func departXmas(seed uint64, c Class) *Game {
+	g := New(seed, c)
+	g.Guild.Clock = time.Date(2026, 12, 24, 0, 0, 0, 0, time.UTC).UnixMilli()
+	g.Depart()
+	return g
+}
+
+func TestSnowmenAndKrampusSpawn(t *testing.T) {
+	skipWithoutXmas(t)
+	g := departXmas(14142135, Warrior)
+	mons, snow, bosses, krampus := 0, 0, 0, 0
+	for range 300 {
+		g.enterLevel(10)
+		for _, m := range g.Exp.Level.Mons {
+			switch {
+			case m.Boss:
+				bosses++
+				if m.Xmas {
+					krampus++
+					if m.Info().Glyph != 'K' {
+						t.Fatalf("Krampus glyph %c", m.Info().Glyph)
+					}
+				}
+			default:
+				mons++
+				if m.Xmas {
+					snow++
+				}
+			}
+		}
+	}
+	if f := float64(snow) / float64(mons); f < 0.2 || f > 0.3 {
+		t.Fatalf("snowmen %.2f of the monsters", f)
+	}
+	if f := float64(krampus) / float64(bosses); f < 0.4 || f > 0.6 {
+		t.Fatalf("Krampus %.2f of the bosses", f)
+	}
+}
+
+func TestKrampusDropsCandyCaneForTheClass(t *testing.T) {
+	skipWithoutXmas(t)
+	for c := range NumClasses {
+		g := departXmas(17320508, c)
+		var cane *Item
+		for range 200 {
+			g.Exp.Level.Items = nil
+			g.killKrampus(&Monster{Boss: true, Xmas: true}, &round{})
+			for _, f := range g.Exp.Level.Items {
+				if f.Item != nil && f.Item.Unique == CandyCane {
+					cane = f.Item
+				}
+			}
+			if cane != nil {
+				break
+			}
+		}
+		if cane == nil || !c.CanUse(cane) || cane.Rarity != Legendary {
+			t.Fatalf("class %d: cane %+v", c, cane)
+		}
+		if g.Exp.Ornaments < KrampusOrnamentsMin {
+			t.Fatalf("class %d: ornaments %d", c, g.Exp.Ornaments)
+		}
+	}
+}
+
+func TestCandyCaneWipesTheFloorButTheBoss(t *testing.T) {
+	skipWithoutXmas(t)
+	g := departXmas(22360679, Warrior)
+	g.Hero.Equip[Weapon] = newCandyCane(g.Exp.RNG, 10, Warrior)
+	l := g.Exp.Level
+	boss := &Monster{Boss: true, HP: 100, MaxHP: 100}
+	l.Mons = append(l.Mons, boss)
+	for range 5000 {
+		if g.caneWipe(&round{}) {
+			if len(l.Mons) != 1 || l.Mons[0] != boss {
+				t.Fatalf("left %d monsters", len(l.Mons))
+			}
+			return
+		}
+	}
+	t.Fatal("the Candy Cane never struck")
+}

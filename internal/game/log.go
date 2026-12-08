@@ -13,6 +13,7 @@ const (
 	LogEpic
 	LogRare
 	LogLegendary
+	LogUnique
 )
 
 type LogEntry struct {

@@ -32,16 +32,26 @@ type Monster struct {
 	Slowed     int
 	SleepProof int
 	Spotted    bool `json:",omitempty"`
+	// Xmas makes the monster a snowman, or the boss Krampus.
+	Xmas bool `json:",omitempty"`
 }
 
 // OpensDoors is false for beasts, which a closed door stops.
 func (m *Monster) OpensDoors() bool { return m.Boss || !m.Info().Beast }
 
 func (m *Monster) Info() MonsterKind {
+	k := MonsterKinds[m.Kind]
 	if m.Boss {
-		return BossKinds[m.Kind]
+		k = BossKinds[m.Kind]
 	}
-	return MonsterKinds[m.Kind]
+	if m.Xmas {
+		x := SnowmanKind
+		if m.Boss {
+			x = KrampusKind
+		}
+		k.Glyph, k.Name, k.Color, k.Undead, k.Beast = x.Glyph, x.Name, x.Color, false, false
+	}
+	return k
 }
 
 func spawnMonster(rng *RNG, depth int) *Monster {

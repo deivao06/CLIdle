@@ -124,6 +124,12 @@ func (m Model) nerdRows() []prepRow {
 		add("gift_ornaments", fmt.Sprintf("%d–%d", game.GiftOrnamentsMin, game.GiftOrnamentsMax))
 		add("gift_content", lang.T("nerd.gift_content.value", nerdPct(game.GiftGoldChance), nerdPct(game.GiftPotionChance), nerdPct(1-game.GiftGoldChance-game.GiftPotionChance)))
 		add("gift_gold", fmt.Sprintf("×%d", game.GiftGoldMult))
+		add("snowman_chance", nerdPct(game.SnowmanChance))
+		add("krampus_chance", nerdPct(game.KrampusChance))
+		add("krampus_power", fmt.Sprintf("×%s", num(game.KrampusPower)))
+		add("krampus_ornaments", fmt.Sprintf("%d–%d", game.KrampusOrnamentsMin, game.KrampusOrnamentsMax))
+		add("cane_drop", nerdPct(game.CaneDropChance))
+		add("cane_wipe", nerdPct(game.CaneWipeChance))
 		for i, x := range game.XmasShop {
 			it := m.g.Guild.XmasItem(i)
 			rows = append(rows, nerdRow(sec, it.Label(), lang.T("shop.ornaments", x.Price), lang.T("nerd.xmas_good.desc", it.StatLabel())))

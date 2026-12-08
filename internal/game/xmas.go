@@ -100,3 +100,65 @@ func (g *Game) BuyXmas(i int, it *Item) bool {
 	g.equipBought(it)
 	return true
 }
+
+// snowman sometimes turns a new monster into a snowman during the event.
+func (g *Game) snowman(m *Monster) {
+	if g.Guild != nil && g.Guild.Christmas() && g.Exp.RNG.Chance(SnowmanChance) {
+		m.Xmas = true
+	}
+}
+
+// krampus sometimes turns a new boss into a stronger Krampus during the event.
+func (g *Game) krampus(b *Monster) {
+	if g.Guild == nil || !g.Guild.Christmas() || !g.Exp.RNG.Chance(KrampusChance) {
+		return
+	}
+	b.Xmas = true
+	b.HP = scaled(b.HP, KrampusPower)
+	b.MaxHP = b.HP
+	b.Atk = scaled(b.Atk, KrampusPower)
+}
+
+// killKrampus gives Krampus's ornaments and sometimes drops the Candy Cane for the hero's class.
+func (g *Game) killKrampus(m *Monster, r *round) {
+	e := g.Exp
+	n := e.RNG.Range(KrampusOrnamentsMin, KrampusOrnamentsMax)
+	e.Ornaments += n
+	r.after = append(r.after, LogEntry{Text: lang.T("log.krampus_ornaments", n), Kind: LogLegendary})
+	if !e.RNG.Chance(CaneDropChance) {
+		return
+	}
+	it := newCandyCane(e.RNG, e.Level.Depth, g.Hero.Class)
+	e.Level.Items = append(e.Level.Items, &FloorItem{Pos: e.Level.FreeNear(m.Pos), Item: it})
+	r.after = append(r.after, LogEntry{Text: lang.T("log.cane_drop", it.Title()), Kind: LogUnique})
+	g.note(LogUnique, lang.T("guild.log.cane_drop", it.Title()))
+}
+
+// newCandyCane is the Candy Cane as a weapon the class can use.
+func newCandyCane(rng *RNG, depth int, c Class) *Item {
+	kind := ClassGear[c].Weapon[0]
+	return &Item{ID: rng.Uint64(), Slot: Weapon, Kind: kind, Rarity: Legendary, Name: "item.candy_cane",
+		Base: ItemRoll(Weapon, kind, depth, Legendary, rng.Float()), Floor: depth, Effects: slices.Clone(CaneEffects), Unique: CandyCane}
+}
+
+// caneWipe sometimes lets the Candy Cane strike down every monster of the floor but the boss; only a hero
+// wielding it rolls for it.
+func (g *Game) caneWipe(r *round) bool {
+	e := g.Exp
+	w := g.Hero.Equip[Weapon]
+	if w == nil || w.Unique != CandyCane || !e.RNG.Chance(CaneWipeChance) {
+		return false
+	}
+	var victims []*Monster
+	for _, m := range e.Level.Mons {
+		if !m.Boss {
+			victims = append(victims, m)
+		}
+	}
+	for _, m := range victims {
+		g.hurt(m, m.HP, r)
+	}
+	r.after = append(r.after, LogEntry{Text: lang.T("log.cane_wipe", len(victims)), Kind: LogUnique})
+	g.note(LogUnique, lang.T("guild.log.cane_wipe", len(victims), g.Floor(e.Level.Depth)))
+	return true
+}

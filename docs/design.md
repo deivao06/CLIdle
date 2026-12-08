@@ -141,6 +141,10 @@ A ideia é deixar um terminal pequeno rodando e ter uma progressão satisfatóri
 - **Presentes:** `*` vermelho em 30% dos andares gerados. O herói sempre vai buscar e abre na hora (não ocupa vaga). Dá 1–2 enfeites e mais: ouro (50%, 3× uma pilha do andar), uma poção (30%) ou um item mágico ou melhor (20%, segue a regra normal de equipar/mochila; raro+ vai para o registro da guilda).
 - **Enfeites:** da expedição; vão para a guilda na volta e se perdem na morte. Ficam guardados depois do evento.
 - **Loja de Natal:** na aba Loja, só no evento. Quatro épicos com efeitos fixos no nível da loja, 500 enfeites cada, recompráveis: Gorro, Botas de Rena, Escudo de Gengibre e Casaco do Papai Noel (armadura média, o mago não usa). Sem arma, porque arma depende da classe.
+- **Boneco de neve** (`8`): 25% dos monstros no evento, com a força do monstro que substitui; solta 1 enfeite.
+- **Krampus** (`K`): 50% dos chefes no evento, 20% mais forte; solta 10–20 enfeites e, com 25%, a Bengala Doce.
+- **Itens únicos:** lendários com uma marca própria (`Item.Unique`) e o nome em arco-íris. O primeiro é a **Bengala Doce**: arma da classe de quem matou o Krampus (forte demais para servir a todas), roubo de vida e crítico fixos, e 0,5% por ataque de derrubar todos os monstros do andar menos o chefe (XP e ouro normais). Continua funcionando com o evento desligado.
+- **Ajuda:** página Natal (montada dos números) e `*`, `8`, `K` nos símbolos.
 
 ## Técnico
 

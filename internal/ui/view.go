@@ -571,9 +571,9 @@ func (m Model) renderLog(entries []game.LogEntry, w, h int) string {
 		if e.Count > 1 {
 			text += fmt.Sprintf(" ×%d", e.Count)
 		}
-		wrapped := strings.Split(logStyles[e.Kind].Width(w).Render(text), "\n")
+		wrapped := strings.Split(logStyle(e.Kind).Width(w).Render(text), "\n")
 		if len(lines)+len(wrapped) > h {
-			wrapped = []string{logStyles[e.Kind].Render(ellipsis(text, w))}
+			wrapped = []string{logStyle(e.Kind).Render(ellipsis(text, w))}
 		}
 		lines = append(wrapped, lines...)
 	}
@@ -606,7 +606,7 @@ func (m Model) heroSide(w int) string {
 			s = strings.TrimSuffix(s, "\n") + sMuted.Render(lang.T("hero.death_floor", sc.Depth)) + "\n" + deathScene(sc, w) + "\n"
 		}
 		for _, e := range d {
-			s += logStyles[e.Kind].Width(w).Render(e.Text) + "\n"
+			s += logStyle(e.Kind).Width(w).Render(e.Text) + "\n"
 		}
 	}
 	return s
@@ -673,7 +673,7 @@ func markStyle(mark byte, r rune) lipgloss.Style {
 }
 
 func kindByGlyph(r rune) game.MonsterKind {
-	for _, k := range append(slices.Clone(game.MonsterKinds), game.BossKinds...) {
+	for _, k := range append(slices.Concat(game.MonsterKinds, game.BossKinds), game.SnowmanKind, game.KrampusKind) {
 		if k.Glyph == r {
 			return k
 		}
@@ -818,7 +818,7 @@ func (m Model) heroPanel(w, maxH int, tab bool) string {
 			b.WriteString(sMuted.Render(truncate(lang.T("hero.no_slot", game.Slot(s).Glyph(), lang.T(slotNames[s])), w)) + "\n")
 			continue
 		}
-		b.WriteString(rarityStyle(it.Rarity).Width(w).Render(fmt.Sprintf("%c %s (%s)", it.Slot.Glyph(), it.Title(), it.StatLabel())) + "\n")
+		b.WriteString(itemStyle(it).Width(w).Render(fmt.Sprintf("%c %s (%s)", it.Slot.Glyph(), it.Title(), it.StatLabel())) + "\n")
 	}
 	if !tab {
 		b.WriteString(m.heroAbilityNames(w))
@@ -843,7 +843,7 @@ func (m Model) heroPanel(w, maxH int, tab bool) string {
 			text := glueGold(lang.T("hero.bag_item", it.Slot.Glyph(), it.Title(), it.StatLabel(), game.Num(it.SellPrice())), it.SellPrice())
 			lines := strings.Split(lipgloss.NewStyle().Width(w).Render(text), "\n")
 			for j, l := range lines {
-				lines[j] = withGold(l, rarityStyle(it.Rarity), it.SellPrice(), sGold)
+				lines[j] = withGold(l, itemStyle(it), it.SellPrice(), sGold)
 			}
 			line := strings.Join(lines, "\n")
 			need := lipgloss.Height(line)
@@ -864,7 +864,15 @@ func (m Model) heroPanel(w, maxH int, tab bool) string {
 	return b.String() + bottom
 }
 
-var helpPages = []string{"help.page.symbols", "help.page.how", "help.page.tactics", "help.page.attrs", "help.page.classes", newsPage}
+var helpPages = func() []string {
+	p := []string{"help.page.symbols", "help.page.how", "help.page.tactics", "help.page.attrs", "help.page.classes"}
+	if game.XmasOn {
+		p = append(p, xmasPage)
+	}
+	return append(p, newsPage)
+}()
+
+const xmasPage = "help.page.xmas"
 
 func (m Model) viewHelp(h int) string {
 	var tabs []string
@@ -916,6 +924,9 @@ func (m Model) viewHelp(h int) string {
 func helpText(page string) string {
 	if page == newsPage {
 		return ""
+	}
+	if page == xmasPage {
+		return xmasHelp()
 	}
 	if page != "help.page.classes" {
 		return lang.T(page + ".text")
@@ -971,6 +982,11 @@ func (m Model) viewSymbols(h int) string {
 		{sPlain.Render("]"), lang.T("slot.boots")},
 		{sPlain.Render("^"), lang.T("slot.helmet")},
 		{sPlain.Render("}"), lang.T("slot.shield")},
+	}
+	if m.g.Guild.Christmas() {
+		rows = append(rows, [2]string{sGift.Render("*"), lang.T("help.gift")},
+			[2]string{monsterStyle(game.SnowmanKind).Render(string(game.SnowmanKind.Glyph)), lang.T(game.SnowmanKind.Name)},
+			[2]string{monsterStyle(game.KrampusKind).Render(string(game.KrampusKind.Glyph)), lang.T("help.boss", lang.T(game.KrampusKind.Name))})
 	}
 	var unknown [][2]string
 	for _, k := range game.MonsterKinds {
@@ -1074,4 +1090,19 @@ func truncate(s string, w int) string {
 		return s
 	}
 	return lipgloss.NewStyle().MaxWidth(w).Render(s)
+}
+
+// xmasHelp is the Christmas page of the help, built from the event's numbers.
+func xmasHelp() string {
+	pct := func(v float64) string { return num(v*100) + "%" }
+	date := func(md int) string { return fmt.Sprintf("%02d/%02d", md%100, md/100) }
+	price := 0
+	if len(game.XmasShop) > 0 {
+		price = game.XmasShop[0].Price
+	}
+	return lang.T("help.xmas.text", date(game.XmasStart), date(game.XmasEnd),
+		pct(game.GiftChance), game.GiftOrnamentsMin, game.GiftOrnamentsMax, pct(game.GiftGoldChance), game.GiftGoldMult,
+		pct(game.GiftPotionChance), pct(1-game.GiftGoldChance-game.GiftPotionChance),
+		price, pct(game.SnowmanChance), pct(game.KrampusChance), pct(game.KrampusPower-1),
+		game.KrampusOrnamentsMin, game.KrampusOrnamentsMax, pct(game.CaneDropChance), pct(game.CaneWipeChance))
 }

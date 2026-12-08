@@ -42,7 +42,7 @@ func (m Model) shopRows() []prepRow {
 	var rows []prepRow
 	for _, it := range gd.Shop {
 		price := game.ShopPrice(it)
-		rows = append(rows, prepRow{section: sec, card: priceCard(string(it.Slot.Glyph())+" "+it.Title(), it.StatLabel(), m.priced(rarityStyle(it.Rarity), price), goldText(price), m.goldFor(price)),
+		rows = append(rows, prepRow{section: sec, card: priceCard(string(it.Slot.Glyph())+" "+it.Title(), it.StatLabel(), m.priced(itemStyle(it), price), goldText(price), m.goldFor(price)),
 			act: func(m *Model) {
 				m.pickFor(it, false, price, func(h *game.Game) { h.BuyShop(slices.Index(gd.Shop, it)) })
 			}, desc: lang.T("shop.item.desc", it.Rarity.Name())})
@@ -119,7 +119,7 @@ func (m Model) chestRows() []prepRow {
 	first := page * chestPageSize
 	for _, it := range items[first:min(len(items), first+chestPageSize)] {
 		sells := game.Num(it.SellPrice())
-		row := prepRow{section: chest, card: priceCard(string(it.Slot.Glyph())+" "+it.Title(), it.StatLabel(), rarityStyle(it.Rarity), lang.T("chest.sells", sells), sGold.Faint(true)),
+		row := prepRow{section: chest, card: priceCard(string(it.Slot.Glyph())+" "+it.Title(), it.StatLabel(), itemStyle(it), lang.T("chest.sells", sells), sGold.Faint(true)),
 			act: func(m *Model) {
 				m.pickFor(it, false, 0, func(h *game.Game) { h.EquipStash(slices.Index(gd.Stash, it)) })
 			},
@@ -207,7 +207,7 @@ func (m Model) pickHead() string {
 	if p.item == nil {
 		return sPotion.Render(lang.T("shop.potion")) + "  " + sGold.Render(goldText(p.price))
 	}
-	head := rarityStyle(p.item.Rarity).Render(string(p.item.Slot.Glyph())+" "+p.item.Title()) + "  " + sStats.Render(p.item.StatLabel())
+	head := itemStyle(p.item).Render(string(p.item.Slot.Glyph())+" "+p.item.Title()) + "  " + sStats.Render(p.item.StatLabel())
 	if p.price > 0 {
 		head += "  " + sGold.Render(goldText(p.price))
 	}
@@ -310,7 +310,7 @@ func (m Model) xmasRows() []prepRow {
 	for i, x := range game.XmasShop {
 		it := gd.XmasItem(i)
 		ok := gd.Ornaments >= x.Price
-		st, priceSt := rarityStyle(it.Rarity), sGift
+		st, priceSt := itemStyle(it), sGift
 		if !ok {
 			st, priceSt = st.Faint(true), sGift.Faint(true)
 		}
