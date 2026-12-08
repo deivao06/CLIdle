@@ -469,3 +469,37 @@ func growth(ratio, n int) int {
 }
 
 const MaxGold = math.MaxInt64
+
+// The Christmas event runs from XmasStart to XmasEnd (month*100 + day, UTC), across the new year.
+const (
+	XmasStart = 1208
+	XmasEnd   = 106
+)
+
+// During the event a floor has a gift with GiftChance; it holds GiftOrnamentsMin–GiftOrnamentsMax ornaments
+// and gold GiftGoldMult times a pile (GiftGoldChance), a potion (GiftPotionChance) or an item of magic or
+// better (the rest).
+const (
+	GiftChance       = 0.30
+	GiftOrnamentsMin = 1
+	GiftOrnamentsMax = 2
+	GiftGoldChance   = 0.50
+	GiftPotionChance = 0.30
+	GiftGoldMult     = 3
+)
+
+// XmasGood is an item of the Christmas shop: always epic, at the shop's level, bought with ornaments.
+type XmasGood struct {
+	Slot    Slot
+	Kind    int
+	Name    string
+	Effects []ItemEffect
+	Price   int
+}
+
+var XmasShop = []XmasGood{
+	{Helmet, 0, "item.xmas_hat", []ItemEffect{{XPBoost, 15}, {GoldFind, 30}}, 500},
+	{Boots, 0, "item.reindeer_boots", []ItemEffect{{GoldFind, 30}, {Vigor, 15}}, 500},
+	{Shield, 0, "item.gingerbread_shield", []ItemEffect{{PotionBoost, 15}, {Vigor, 15}}, 500},
+	{Armor, Medium, "item.santa_coat", []ItemEffect{{Vigor, 15}, {LifeSteal, 15}}, 500},
+}

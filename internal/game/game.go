@@ -35,6 +35,8 @@ type Expedition struct {
 
 	HeroMisses Streak `json:",omitempty"`
 	MonMisses  Streak `json:",omitempty"`
+	// Ornaments are the Christmas ornaments found on this expedition, brought to the guild on return.
+	Ornaments int `json:",omitempty"`
 }
 
 type ExploreMode int
@@ -193,6 +195,7 @@ func (g *Game) enterLevel(depth int) {
 		l.Mons = append(l.Mons, m)
 	}
 	l.placeLoot(e.RNG, startRoom, g.Hero.Has(TreasureNose))
+	g.placeGift(startRoom)
 	if g.Floor(depth)%BossEvery == 0 {
 		b := spawnBoss(depth)
 		b.Pos = l.RandomFloor(e.RNG, l.RoomAt(l.Down))
@@ -283,6 +286,7 @@ func (g *Game) returnToTown() {
 	}
 	g.LastGold = addGold(e.Gold, sold)
 	g.Guild.Gold = addGold(g.Guild.Gold, g.LastGold)
+	g.Guild.Ornaments += e.Ornaments
 	g.Returns++
 	if len(e.Bag) == kept {
 		g.logf(LogGood, "%s", lang.T("log.return", e.Num, e.RetreatWhy, Num(e.Gold)))
@@ -291,6 +295,9 @@ func (g *Game) returnToTown() {
 	}
 	if kept > 0 {
 		g.logf(LogLoot, "%s", lang.T("log.chest_kept", kept))
+	}
+	if e.Ornaments > 0 {
+		g.logf(LogLegendary, "%s", lang.T("log.ornaments_home", e.Ornaments))
 	}
 	g.note(LogGood, lang.T("guild.log.return", Num(addGold(e.Gold, sold)), e.RetreatWhy, g.DungeonName()))
 	g.endExpedition()
@@ -362,6 +369,11 @@ func (g *Game) pickup(r *round) {
 		r.after = append(r.after, LogEntry{Text: lang.T(format, args...), Kind: kind})
 	}
 	switch {
+	case f.Gift:
+		if it := g.openGift(add); it != nil {
+			l.Items = append(l.Items, &FloorItem{Pos: h.Pos, Item: it})
+			g.pickup(r)
+		}
 	case f.Gold > 0:
 		gold := boosted(f.Gold, h.Effect(GoldFind))
 		e.Gold = addGold(e.Gold, gold)

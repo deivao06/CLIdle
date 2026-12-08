@@ -44,6 +44,7 @@ internal/game/          lógica pura, sem I/O de terminal
   lab.go                playground: Scenario com vários LabFloor (andar sem salas não existe), NewLab, LabPreview, LabStep (para na morte, na < ou na > do último andar)
   luck.go               Streak: erros seguidos (herói e monstros), chance no log e recordes da aba Nerd
   death.go              DeathScene: recorte do mapa guardado na morte (aba Herói)
+  xmas.go               evento de Natal: data (`Christmas`), saudação, presentes e enfeites, loja de Natal (`XmasItem`, `BuyXmas`)
   tier.go               dungeons de 100 andares: Offset/Floor (andar local), nome, completeDungeon/nextDungeon; prestígio (Prestige, PrestigeGain, Hero.Legacy)
   town.go               loja, ferreiro, treino, mochila, baú, poções, chegada na cidade (tudo só na cidade)
   offline.go            `Guild.CatchUp` (simulação do tempo fora de todos os heróis) e Summary (uma linha por herói)

@@ -39,6 +39,8 @@ type simPoint struct {
 	// Mana is the average mana in % of the max over the same time.
 	Dry  int `json:"dry,omitempty"`
 	Mana int `json:"mana,omitempty"`
+	// Ornaments (TestSimXmas): Christmas ornaments the guild has, counting the ones on the current expedition.
+	Ornaments int `json:"ornaments,omitempty"`
 }
 
 type simSeries struct {

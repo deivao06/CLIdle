@@ -35,6 +35,7 @@ var (
 	sHPLow   = lipgloss.NewStyle().Foreground(lipgloss.Color("203")).Bold(true)
 	sGold    = lipgloss.NewStyle().Foreground(lipgloss.Color("220"))
 	sPotion  = lipgloss.NewStyle().Foreground(lipgloss.Color("207")).Bold(true)
+	sGift    = lipgloss.NewStyle().Foreground(lipgloss.Color("196")).Bold(true)
 	sBox     = lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).BorderForeground(lipgloss.Color("214")).Padding(1, 4).Align(lipgloss.Center)
 )
 
@@ -50,6 +51,8 @@ func rarityStyle(r game.Rarity) lipgloss.Style { return rarityStyles[r] }
 
 func floorItemStyle(f *game.FloorItem) *lipgloss.Style {
 	switch {
+	case f.Gift:
+		return &sGift
 	case f.Gold > 0:
 		return &sGold
 	case f.Potion:

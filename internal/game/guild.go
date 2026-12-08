@@ -30,6 +30,10 @@ type Guild struct {
 	Shop     []*Item
 	ShopMs   int64 `json:",omitempty"`
 	BagLevel int   `json:",omitempty"`
+	// Xmas is the year of the last Christmas season the guild was greeted.
+	Xmas int `json:",omitempty"`
+	// Ornaments are the Christmas ornaments the guild has, spent in the Christmas shop.
+	Ornaments int `json:",omitempty"`
 }
 
 // GuildTickMs is the slice of time every hero runs before the next one, so heroes that share the gold and the
@@ -64,6 +68,7 @@ func (gd *Guild) Advance(ms int64) {
 	for gd.AccMs >= GuildTickMs {
 		gd.AccMs -= GuildTickMs
 		gd.Clock += GuildTickMs
+		gd.greetXmas()
 		for _, h := range gd.Heroes {
 			h.Advance(GuildTickMs)
 		}

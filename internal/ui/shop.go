@@ -66,6 +66,8 @@ func (m Model) shopRows() []prepRow {
 	}
 	rows = append(rows, restock)
 
+	rows = append(rows, m.xmasRows()...)
+
 	potions := lang.T("shop.section.potions")
 	price := m.g.PotionCost()
 	rows = append(rows, prepRow{section: potions, card: priceCard(lang.T("shop.potion"), "", m.buyable(price), goldText(price), m.goldFor(price)),
@@ -295,4 +297,31 @@ func (m *Model) giveTo(h *game.Game) {
 		msg += lang.T("pick.old_to_chest", old.Title())
 	}
 	m.say(msg, true)
+}
+
+// xmasRows is the Christmas shop, open only during the event: items traded for ornaments.
+func (m Model) xmasRows() []prepRow {
+	gd := m.g.Guild
+	if !gd.Christmas() {
+		return nil
+	}
+	sec := lang.T("shop.section.xmas", gd.Ornaments)
+	var rows []prepRow
+	for i, x := range game.XmasShop {
+		it := gd.XmasItem(i)
+		ok := gd.Ornaments >= x.Price
+		st, priceSt := rarityStyle(it.Rarity), sGift
+		if !ok {
+			st, priceSt = st.Faint(true), sGift.Faint(true)
+		}
+		rows = append(rows, prepRow{section: sec, card: priceCard(string(it.Slot.Glyph())+" "+it.Title(), it.StatLabel(), st, lang.T("shop.ornaments", x.Price), priceSt),
+			act: func(m *Model) {
+				if gd.Ornaments < x.Price {
+					m.say(lang.T("shop.need_ornaments", x.Price, gd.Ornaments), false)
+					return
+				}
+				m.pickFor(it, false, 0, func(h *game.Game) { h.BuyXmas(i, it) })
+			}, desc: lang.T("shop.xmas.desc")})
+	}
+	return rows
 }

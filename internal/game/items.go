@@ -182,10 +182,13 @@ type FloorItem struct {
 	Gold   int
 	Potion bool
 	Item   *Item
+	Gift   bool `json:",omitempty"`
 }
 
 func (f *FloorItem) Glyph() rune {
 	switch {
+	case f.Gift:
+		return '*'
 	case f.Gold > 0:
 		return '$'
 	case f.Potion:

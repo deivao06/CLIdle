@@ -133,6 +133,14 @@ A ideia é deixar um terminal pequeno rodando e ter uma progressão satisfatóri
 - **Prestígio:** não mexe no ouro da guilda. O bônus permanente virou pontos (4 × 2 × tier por dungeon, o mesmo total do bônus antigo); o herói novo distribui de novo os pontos de criação e todos os de prestígio. O bônus de concluir dungeon (+5 em tudo) continua como era.
 - Morte como antes; sem estresse; grupo no mesmo mapa fica para depois.
 
+## Natal
+
+- **Período:** de 08/12 a 06/01 (UTC), pela data do relógio da guilda (`Guild.Clock`), então o offline vê o mesmo evento. Fora dele nada muda, nem o sorteio.
+- **Visual:** árvore piscando na taverna, neve caindo sobre o telhado branco e uma saudação no registro da guilda, uma vez por temporada.
+- **Presentes:** `*` vermelho em 30% dos andares gerados. O herói sempre vai buscar e abre na hora (não ocupa vaga). Dá 1–2 enfeites e mais: ouro (50%, 3× uma pilha do andar), uma poção (30%) ou um item mágico ou melhor (20%, segue a regra normal de equipar/mochila; raro+ vai para o registro da guilda).
+- **Enfeites:** da expedição; vão para a guilda na volta e se perdem na morte. Ficam guardados depois do evento.
+- **Loja de Natal:** na aba Loja, só no evento. Quatro épicos com efeitos fixos no nível da loja, 500 enfeites cada, recompráveis: Gorro, Botas de Rena, Escudo de Gengibre e Casaco do Papai Noel (armadura média, o mago não usa). Sem arma, porque arma depende da classe.
+
 ## Técnico
 
 - Números de balanceamento em tabelas Go num lugar só (`balance.go`). Ritmo definido jogando.

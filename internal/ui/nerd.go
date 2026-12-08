@@ -117,6 +117,17 @@ func (m Model) nerdRows() []prepRow {
 		rows = append(rows, nerdRow(sec, lang.T("nerd.rarity_chance", r.Name()), nerdPct(game.RarityChance[r]), lang.T("nerd.rarity_chance.desc")))
 	}
 
+	sec = lang.T("nerd.section.xmas")
+	add("xmas_dates", fmt.Sprintf("%02d/%02d – %02d/%02d", game.XmasStart%100, game.XmasStart/100, game.XmasEnd%100, game.XmasEnd/100))
+	add("gift_chance", nerdPct(game.GiftChance))
+	add("gift_ornaments", fmt.Sprintf("%d–%d", game.GiftOrnamentsMin, game.GiftOrnamentsMax))
+	add("gift_content", lang.T("nerd.gift_content.value", nerdPct(game.GiftGoldChance), nerdPct(game.GiftPotionChance), nerdPct(1-game.GiftGoldChance-game.GiftPotionChance)))
+	add("gift_gold", fmt.Sprintf("×%d", game.GiftGoldMult))
+	for i, x := range game.XmasShop {
+		it := m.g.Guild.XmasItem(i)
+		rows = append(rows, nerdRow(sec, it.Label(), lang.T("shop.ornaments", x.Price), lang.T("nerd.xmas_good.desc", it.StatLabel())))
+	}
+
 	sec = lang.T("nerd.section.items")
 	for _, sl := range []game.Slot{game.Weapon, game.Armor, game.Helmet, game.Boots} {
 		rows = append(rows, nerdRow(sec, lang.T("nerd.item_base", lang.T(slotNames[sl])), lang.T("nerd.floors.value",

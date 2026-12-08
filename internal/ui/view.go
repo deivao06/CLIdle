@@ -195,7 +195,11 @@ func (m Model) statusLine() string {
 		if len(g.Guild.Heroes) == 1 {
 			key = "guild.status_one"
 		}
-		return sMuted.Render(lang.T(key, len(g.Guild.Heroes))) + sGold.Render(lang.T("status.gold", game.Group(int64(g.Guild.Gold))))
+		s := sMuted.Render(lang.T(key, len(g.Guild.Heroes))) + sGold.Render(lang.T("status.gold", game.Group(int64(g.Guild.Gold))))
+		if g.Guild.Christmas() || g.Guild.Ornaments > 0 {
+			s += sGift.Render(lang.T("status.ornaments", g.Guild.Ornaments))
+		}
+		return s
 	}
 	h := g.Hero
 	hp := hpStyle(h.HP, h.MaxHP()).Render(fmt.Sprintf("HP %d/%d", h.HP, h.MaxHP()))
@@ -659,6 +663,8 @@ func markStyle(mark byte, r rune) lipgloss.Style {
 		return sGold
 	case game.MarkPotion:
 		return sPotion
+	case game.MarkGift:
+		return sGift
 	}
 	if mark >= game.MarkItem(game.Common) && mark <= game.MarkItem(game.Legendary) {
 		return rarityStyles[mark-game.MarkItem(game.Common)]

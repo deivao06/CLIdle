@@ -20,6 +20,7 @@ const (
 	MarkKiller  = 'k'
 	MarkGold    = '$'
 	MarkPotion  = '!'
+	MarkGift    = '*'
 )
 
 // MarkItem is the mark of an item of rarity r: '0' for common up to '4' for legendary.
@@ -68,6 +69,8 @@ func (g *Game) sceneCell(l *Level, p Pos, killer *Monster) (rune, byte) {
 		switch {
 		case !visible:
 			return f.Glyph(), MarkDim
+		case f.Gift:
+			return f.Glyph(), MarkGift
 		case f.Gold > 0:
 			return f.Glyph(), MarkGold
 		case f.Potion:
