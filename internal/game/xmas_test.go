@@ -6,6 +6,7 @@ import (
 )
 
 func TestChristmasSeason(t *testing.T) {
+	skipWithoutXmas(t)
 	at := func(y int, m time.Month, d int) int64 { return time.Date(y, m, d, 12, 0, 0, 0, time.UTC).UnixMilli() }
 	for _, c := range []struct {
 		ms   int64
@@ -26,6 +27,7 @@ func TestChristmasSeason(t *testing.T) {
 }
 
 func TestChristmasGreetsOncePerSeason(t *testing.T) {
+	skipWithoutXmas(t)
 	gd := New(12345678, 0).Guild
 	gd.Clock = time.Date(2026, 12, 8, 0, 0, 0, 0, time.UTC).UnixMilli()
 	n := len(gd.Log)
@@ -39,6 +41,12 @@ func TestChristmasGreetsOncePerSeason(t *testing.T) {
 	gd.Advance(GuildTickMs)
 	if got := len(gd.Log) - n; got != 2 {
 		t.Fatalf("greetings after two seasons = %d, want 2", got)
+	}
+}
+
+func skipWithoutXmas(t *testing.T) {
+	if !XmasOn {
+		t.Skip("Christmas event is off")
 	}
 }
 
@@ -58,6 +66,7 @@ func ornaments(g *Game) int {
 }
 
 func TestChristmasGiftsAreFoundAndChunkingHolds(t *testing.T) {
+	skipWithoutXmas(t)
 	a, b := xmasGuild(31415926), xmasGuild(31415926)
 	a.Guild.Advance(3600000)
 	for range 72000 {
@@ -72,6 +81,7 @@ func TestChristmasGiftsAreFoundAndChunkingHolds(t *testing.T) {
 }
 
 func TestNoGiftsOutsideChristmas(t *testing.T) {
+	skipWithoutXmas(t)
 	g := xmasGuild(27182818)
 	g.Guild.Clock = time.Date(2026, 7, 1, 0, 0, 0, 0, time.UTC).UnixMilli()
 	g.Guild.Advance(3600000)
@@ -81,6 +91,7 @@ func TestNoGiftsOutsideChristmas(t *testing.T) {
 }
 
 func TestBuyXmasTradesOrnaments(t *testing.T) {
+	skipWithoutXmas(t)
 	g := xmasGuild(16180339)
 	g.Auto = false
 	gd := g.Guild

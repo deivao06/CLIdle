@@ -12,7 +12,7 @@ import (
 // unset) of Christmas, to check the Christmas shop's prices.
 func TestSimXmas(t *testing.T) {
 	cs := os.Getenv("SIM_CLASS")
-	if cs == "" {
+	if cs == "" || !XmasOn {
 		t.Skip()
 	}
 	ci, _ := strconv.Atoi(cs)

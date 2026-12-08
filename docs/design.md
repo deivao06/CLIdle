@@ -135,6 +135,7 @@ A ideia é deixar um terminal pequeno rodando e ter uma progressão satisfatóri
 
 ## Natal
 
+- **Desligar:** `XmasOn = false` em `balance.go` apaga o evento todo (visual, presentes, enfeites, loja e aba Nerd).
 - **Período:** de 08/12 a 06/01 (UTC), pela data do relógio da guilda (`Guild.Clock`), então o offline vê o mesmo evento. Fora dele nada muda, nem o sorteio.
 - **Visual:** árvore piscando na taverna, neve caindo sobre o telhado branco e uma saudação no registro da guilda, uma vez por temporada.
 - **Presentes:** `*` vermelho em 30% dos andares gerados. O herói sempre vai buscar e abre na hora (não ocupa vaga). Dá 1–2 enfeites e mais: ouro (50%, 3× uma pilha do andar), uma poção (30%) ou um item mágico ou melhor (20%, segue a regra normal de equipar/mochila; raro+ vai para o registro da guilda).

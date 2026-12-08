@@ -470,8 +470,10 @@ func growth(ratio, n int) int {
 
 const MaxGold = math.MaxInt64
 
-// The Christmas event runs from XmasStart to XmasEnd (month*100 + day, UTC), across the new year.
+// The Christmas event runs from XmasStart to XmasEnd (month*100 + day, UTC), across the new year; XmasOn false
+// turns all of it off.
 const (
+	XmasOn    = true
 	XmasStart = 1208
 	XmasEnd   = 106
 )

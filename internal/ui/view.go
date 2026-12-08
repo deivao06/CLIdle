@@ -196,7 +196,7 @@ func (m Model) statusLine() string {
 			key = "guild.status_one"
 		}
 		s := sMuted.Render(lang.T(key, len(g.Guild.Heroes))) + sGold.Render(lang.T("status.gold", game.Group(int64(g.Guild.Gold))))
-		if g.Guild.Christmas() || g.Guild.Ornaments > 0 {
+		if g.Guild.Christmas() {
 			s += sGift.Render(lang.T("status.ornaments", g.Guild.Ornaments))
 		}
 		return s

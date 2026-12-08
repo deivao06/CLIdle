@@ -9,7 +9,7 @@ import (
 
 // Christmas tells whether the Christmas event is on at the real time ms (Unix ms, UTC); zero is never.
 func Christmas(ms int64) bool {
-	if ms == 0 {
+	if !XmasOn || ms == 0 {
 		return false
 	}
 	t := time.UnixMilli(ms).UTC()
