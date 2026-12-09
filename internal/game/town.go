@@ -113,11 +113,10 @@ func (g *Game) BuyShop(i int) {
 func (g *Game) equipBought(it *Item) {
 	h := g.Hero
 	msg := lang.T("log.hero_equips", it.Title(), it.StatLabel())
-	if old := h.Equip[it.Slot]; old != nil {
+	if old := g.wear(it); old != nil {
 		g.Guild.Stash = append(g.Guild.Stash, old)
 		msg += lang.T("log.kept_old", old.Title())
 	}
-	h.Equip[it.Slot] = it
 	h.HP = min(h.HP, h.MaxHP())
 	g.logf(it.Rarity.LogKind(), "%s", msg)
 }
@@ -216,12 +215,11 @@ func (g *Game) EquipStash(i int) {
 		g.logf(LogInfo, "%s", lang.T("log.cannot_use", it.Title()))
 		return
 	}
-	if old := g.Hero.Equip[it.Slot]; old != nil {
+	if old := g.wear(it); old != nil {
 		g.Guild.Stash[i] = old
 	} else {
 		g.Guild.Stash = slices.Delete(g.Guild.Stash, i, i+1)
 	}
-	g.Hero.Equip[it.Slot] = it
 	g.Hero.HP = min(g.Hero.HP, g.Hero.MaxHP())
 	g.logf(it.Rarity.LogKind(), "%s", lang.T("log.hero_equips", it.Title(), it.StatLabel()))
 }

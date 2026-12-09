@@ -190,9 +190,12 @@ func (h *Hero) Attr(t Trait) int {
 }
 
 func (h *Hero) Atk() int {
-	atk := HeroBaseAtk + h.Attr(h.Class.DamageAttr()) + h.offhand(OffDagger)
+	atk := HeroBaseAtk + h.Attr(h.Class.DamageAttr())
 	if w := h.Equip[Weapon]; w != nil && !w.IsStaff() {
 		atk += w.Bonus()
+	}
+	if d := h.Equip[Shield]; d != nil && d.Slot == Weapon {
+		atk += d.Bonus() / 2
 	}
 	return atk
 }

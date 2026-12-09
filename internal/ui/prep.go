@@ -182,7 +182,7 @@ func (m Model) townRows() []prepRow {
 			continue
 		}
 		if it.Upgrade >= game.UpgradeMax {
-			text := lang.T("prep.smith_max", s.Glyph(), it.Label()+fmt.Sprintf(" +%d", it.Upgrade)+it.ILvl(), it.StatLabel())
+			text := lang.T("prep.smith_max", s.Glyph(), it.Label()+fmt.Sprintf(" +%d", it.Upgrade)+it.ILvl(), game.SlotLabel(s, it))
 			rows = append(rows, prepRow{section: lang.T("prep.section.smith"), text: text, style: itemStyle(it), desc: lang.T("town.smith_max.desc")})
 			continue
 		}
@@ -190,7 +190,7 @@ func (m Model) townRows() []prepRow {
 		next.Upgrade++
 		next.Forged += it.UpgradeStep()
 		cost := g.UpgradeCost(s)
-		text := lang.T("prep.smith_row", s.Glyph(), it.Label()+fmt.Sprintf(" +%d", it.Upgrade)+it.ILvl(), next.StatLabel(), game.Num(cost))
+		text := lang.T("prep.smith_row", s.Glyph(), it.Label()+fmt.Sprintf(" +%d", it.Upgrade)+it.ILvl(), game.SlotLabel(s, &next), game.Num(cost))
 		rows = append(rows, prepRow{section: lang.T("prep.section.smith"), text: text, style: m.priced(itemStyle(it), cost),
 			price: cost, priceSt: m.goldFor(cost), enter: func() { g.Upgrade(s) }, desc: lang.T("town.smith.desc")})
 	}

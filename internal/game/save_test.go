@@ -221,3 +221,23 @@ func TestV11PrestigeBonusBecomesPointsToSpend(t *testing.T) {
 		t.Fatalf("legacy %d points %d free %d err %v", h.Legacy, h.LegacyPoints, h.FreePoints, err)
 	}
 }
+
+func TestV13OffDaggerBecomesDagger(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "save.json")
+	g := New(1, Rogue)
+	g.Hero.Equip[Shield] = &Item{ID: 7, Slot: Shield, Kind: offDaggerV13, Base: 3, Floor: 10, Name: "item.parrying_dagger", Upgrade: 1, Forged: 2}
+	g.Guild.Stash = []*Item{{ID: 8, Slot: Shield, Kind: offDaggerV13, Base: 1, Floor: 1, Name: "item.parrying_dagger"}}
+	raw, _ := json.Marshal(saveFile{Version: 13, SavedAt: time.Now(), Guild: g.Guild})
+	os.WriteFile(path, raw, 0o644)
+	got, _, err := Load(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	off := got.Hero.Equip[Shield]
+	if off == nil || off.Slot != Weapon || off.Kind != Dagger || off.Base != 6 || off.Name != "item.stiletto" || off.Upgrade != 1 || off.Forged != 2 {
+		t.Fatalf("off-hand dagger not migrated: %+v", off)
+	}
+	if st := got.Guild.Stash[0]; st.Slot != Weapon || st.Kind != Dagger || st.Base != 2 || st.Name != "item.dagger" {
+		t.Fatalf("stash dagger not migrated: %+v", st)
+	}
+}

@@ -29,7 +29,6 @@ const (
 const (
 	PlainShield = iota
 	Book
-	OffDagger
 )
 
 const (
@@ -185,10 +184,16 @@ func (it *Item) StatName() string {
 		return lang.T("stat.spell")
 	case it.IsBook():
 		return lang.T("stat.int")
-	case it.Slot == Shield && it.Kind == OffDagger:
-		return lang.T("stat.atk")
 	}
 	return it.Slot.StatName()
+}
+
+// SlotLabel is the stat label of an item in a slot of the hero's gear: a dagger in the off-hand counts half.
+func SlotLabel(s Slot, it *Item) string {
+	if s == Shield && it.Slot == Weapon {
+		return lang.T("stat.offhand", it.StatName(), it.Bonus()/2)
+	}
+	return it.StatLabel()
 }
 
 func (it *Item) IsStaff() bool { return it.Slot == Weapon && it.Kind == Staff }
@@ -248,18 +253,22 @@ func rollRarity(rng *RNG, top Rarity, boost int) Rarity {
 	return Common
 }
 
+// nameAt is the name of the item kind that an item from the floor gets: the last one the floor reaches.
+func nameAt(names []itemName, floor int) string {
+	name := names[0].name
+	for _, n := range names {
+		if n.depth <= floor {
+			name = n.name
+		}
+	}
+	return name
+}
+
 func newItemOf(rng *RNG, depth int, rarity Rarity) *Item {
 	slot := Slot(rng.Intn(int(NumSlots)))
 	kind := rng.Intn(len(ItemNames[slot]))
 	base := ItemRoll(slot, kind, depth, rarity, rng.Float())
-	names := ItemNames[slot][kind]
-	name := names[0].name
-	for _, n := range names {
-		if n.depth <= depth {
-			name = n.name
-		}
-	}
-	it := &Item{ID: rng.Uint64(), Slot: slot, Kind: kind, Rarity: rarity, Name: name, Base: base, Floor: depth}
+	it := &Item{ID: rng.Uint64(), Slot: slot, Kind: kind, Rarity: rarity, Name: nameAt(ItemNames[slot][kind], depth), Base: base, Floor: depth}
 	for len(it.Effects) < EffectCount[rarity] {
 		k := Effect(rng.Intn(int(NumEffects)))
 		if !slices.ContainsFunc(it.Effects, func(f ItemEffect) bool { return f.Kind == k }) {

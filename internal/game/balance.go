@@ -195,8 +195,6 @@ func ItemBase(slot Slot, kind, depth int, r Rarity) float64 {
 		switch kind {
 		case Book:
 			return 1 + float64(depth)/6 + float64(r)
-		case OffDagger:
-			return ItemBase(Weapon, Dagger, depth, r) / 2
 		}
 		return (1 + float64(depth)*0.8) * rarityMult[r] / 2
 	case Helmet:
@@ -218,8 +216,6 @@ func ItemDepth(slot Slot, kind int, r Rarity, base int) int {
 		switch kind {
 		case Book:
 			d = (b - 1 - float64(r)) * 6
-		case OffDagger:
-			d = (2*b/rarityMult[r] - 2) / 1.2
 		default:
 			d = (2*b/rarityMult[r] - 1) / 0.8
 		}
@@ -246,13 +242,15 @@ type classGear struct {
 	Weapon  []int
 	Armor   []int
 	Offhand []int
+	// DualWield lets the hero wear a dagger in the off-hand, which counts half its attack.
+	DualWield bool
 }
 
 var ClassGear = [NumClasses]classGear{
-	Warrior: {[]int{Blade, Mace}, []int{Light, Medium, Heavy}, []int{PlainShield}},
-	Mage:    {[]int{Staff}, []int{Light}, []int{Book}},
-	Rogue:   {[]int{Dagger}, []int{Light, Medium}, []int{OffDagger}},
-	Cleric:  {[]int{Mace, Blade}, []int{Medium, Heavy}, []int{PlainShield, Book}},
+	Warrior: {[]int{Blade, Mace}, []int{Light, Medium, Heavy}, []int{PlainShield}, false},
+	Mage:    {[]int{Staff}, []int{Light}, []int{Book}, false},
+	Rogue:   {[]int{Dagger}, []int{Light, Medium}, nil, true},
+	Cleric:  {[]int{Mace, Blade}, []int{Medium, Heavy}, []int{PlainShield, Book}, false},
 }
 
 type abilityInfo struct {
@@ -332,7 +330,6 @@ var ItemNames = [NumSlots][][]itemName{
 	Shield: {
 		PlainShield: {{1, "item.buckler"}, {8, "item.kite_shield"}, {18, "item.tower_shield"}},
 		Book:        {{1, "item.primer"}, {8, "item.grimoire"}, {18, "item.arcane_codex"}},
-		OffDagger:   {{1, "item.parrying_dagger"}, {8, "item.main_gauche"}, {18, "item.twin_fang"}},
 	},
 }
 

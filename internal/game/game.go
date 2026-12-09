@@ -317,22 +317,67 @@ func (g *Game) better(it *Item) bool {
 	if g.Exp != nil && g.Config.ManualEquip {
 		return false
 	}
-	cur := g.Hero.Equip[it.Slot]
-	if !g.Hero.Class.CanUse(it) {
-		return false
+	_, ok := g.placement(it)
+	return ok
+}
+
+// placement is the slot where the hero would wear it, if it beats what is there: its own slot, or the off-hand
+// for a dagger that does not beat the main hand but beats the off-hand.
+func (g *Game) placement(it *Item) (Slot, bool) {
+	h := g.Hero
+	if !h.Class.CanUse(it) {
+		return 0, false
 	}
+	cur := h.Equip[it.Slot]
+	if it.Slot == Shield && cur != nil && cur.Kind != it.Kind {
+		return 0, false
+	}
+	if g.beats(it, cur, false) {
+		return it.Slot, true
+	}
+	if it.Slot == Weapon && h.Class.DualWields() && g.beats(it, h.Equip[Shield], true) {
+		return Shield, true
+	}
+	return 0, false
+}
+
+// beats says whether it is better than cur, which an empty slot always is; in the off-hand a dagger counts half.
+func (g *Game) beats(it, cur *Item, off bool) bool {
 	if cur == nil {
 		return true
-	}
-	if cur.Kind != it.Kind && it.Slot == Shield {
-		return false
 	}
 	if p := g.Config.PreferEffect; p > 0 {
 		if a, b := it.EffectValue(Effect(p-1)), cur.EffectValue(Effect(p-1)); a != b {
 			return a > b
 		}
 	}
-	return it.Bonus() > cur.Bonus()
+	a, b := it.Bonus(), cur.Bonus()
+	if off {
+		a, b = a/2, b/2
+	}
+	return a > b
+}
+
+// Wears says whether the hero has it on, in any slot.
+func (h *Hero) Wears(it *Item) bool { return slices.Contains(h.Equip[:], it) }
+
+// wear puts it on the hero where placement says, or in its own slot when nothing beats what is there (a purchase).
+// It returns the item that came off. A dagger that leaves the main hand goes to the off-hand if it beats what is there.
+func (g *Game) wear(it *Item) *Item {
+	h := g.Hero
+	slot, ok := g.placement(it)
+	if !ok {
+		slot = it.Slot
+	}
+	cur := h.Equip[slot]
+	h.Equip[slot] = it
+	if slot == Weapon && cur != nil && h.Class.DualWields() {
+		if off := h.Equip[Shield]; g.beats(cur, off, true) {
+			h.Equip[Shield] = cur
+			return off
+		}
+	}
+	return cur
 }
 
 func (g *Game) wantedItem(p Pos) bool {
@@ -389,8 +434,7 @@ func (g *Game) pickup(r *round) {
 	case g.better(f.Item):
 		it := f.Item
 		g.emit(Event{Kind: EventLoot, Pos: h.Pos, Value: int(it.Rarity)})
-		old := h.Equip[it.Slot]
-		h.Equip[it.Slot] = it
+		old := g.wear(it)
 		h.HP = min(h.HP, h.MaxHP())
 		add(it.Rarity.LogKind(), "log.equip", it.Title(), it.Rarity.Name(), it.StatLabel())
 		if old != nil && len(e.Bag) < g.BagCap() {

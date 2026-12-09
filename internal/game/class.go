@@ -40,6 +40,9 @@ func (c Class) CanUse(it *Item) bool {
 	return true
 }
 
+// DualWields says whether the hero can carry a dagger in the off-hand.
+func (c Class) DualWields() bool { return ClassGear[c].DualWield }
+
 // ChooseClass picks the hero's class for a brand new game.
 func (g *Game) ChooseClass(c Class) {
 	if g.ExpNum == 0 {

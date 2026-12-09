@@ -8,7 +8,7 @@ import (
 	"time"
 )
 
-const saveVersion = 13
+const saveVersion = 14
 
 type saveFile struct {
 	Version int

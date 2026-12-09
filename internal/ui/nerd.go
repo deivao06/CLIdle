@@ -145,7 +145,7 @@ func (m Model) nerdRows() []prepRow {
 	for _, k := range []struct {
 		kind int
 		key  string
-	}{{game.Book, "book"}, {game.OffDagger, "off_dagger"}} {
+	}{{game.Book, "book"}} {
 		roll := func(d int) int { return game.ItemRoll(game.Shield, k.kind, d, game.Common, 0.5) }
 		rows = append(rows, nerdRow(sec, lang.T("nerd.item_base."+k.key), lang.T("nerd.floors.value", roll(1), roll(10), roll(30)), lang.T("nerd.item_base."+k.key+".desc")))
 	}

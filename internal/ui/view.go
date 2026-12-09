@@ -818,7 +818,7 @@ func (m Model) heroPanel(w, maxH int, tab bool) string {
 			b.WriteString(sMuted.Render(truncate(lang.T("hero.no_slot", game.Slot(s).Glyph(), lang.T(slotNames[s])), w)) + "\n")
 			continue
 		}
-		b.WriteString(itemStyle(it).Width(w).Render(fmt.Sprintf("%c %s (%s)", it.Slot.Glyph(), it.Title(), it.StatLabel())) + "\n")
+		b.WriteString(itemStyle(it).Width(w).Render(fmt.Sprintf("%c %s (%s)", it.Slot.Glyph(), it.Title(), game.SlotLabel(game.Slot(s), it))) + "\n")
 	}
 	if !tab {
 		b.WriteString(m.heroAbilityNames(w))

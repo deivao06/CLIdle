@@ -215,8 +215,7 @@ func smartSpend(g *Game, on *[NumSpends]int) {
 	for {
 		bought := false
 		for i, it := range g.Guild.Shop {
-			cur := g.Hero.Equip[it.Slot]
-			if g.Hero.Class.CanUse(it) && (cur == nil || it.Bonus() > cur.Bonus()) && g.Guild.Gold-ShopPrice(it) >= 5*PotionPrice {
+			if _, ok := g.placement(it); ok && g.Guild.Gold-ShopPrice(it) >= 5*PotionPrice {
 				before := g.Guild.Gold
 				g.BuyShop(i)
 				if on != nil {

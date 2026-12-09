@@ -267,10 +267,7 @@ func diffLabel(diff int, stat string) string {
 func (m *Model) giveTo(h *game.Game) {
 	p := m.pick
 	gold := m.g.Guild.Gold
-	var old *game.Item
-	if p.item != nil {
-		old = h.Hero.Equip[p.item.Slot]
-	}
+	before := h.Hero.Equip
 	p.give(h)
 	spent := gold - m.g.Guild.Gold
 	if p.potion {
@@ -285,7 +282,7 @@ func (m *Model) giveTo(h *game.Game) {
 		return
 	}
 	m.pick, m.cursor = nil, m.pickBack
-	if h.Hero.Equip[p.item.Slot] != p.item {
+	if !h.Hero.Wears(p.item) {
 		m.needGold(p.price)
 		return
 	}
@@ -293,7 +290,7 @@ func (m *Model) giveTo(h *game.Game) {
 	if spent > 0 {
 		msg += lang.T("pick.spent", game.Num(spent))
 	}
-	if old != nil {
+	if old := left(before, h.Hero.Equip); old != nil {
 		msg += lang.T("pick.old_to_chest", old.Title())
 	}
 	m.say(msg, true)
@@ -324,4 +321,14 @@ func (m Model) xmasRows() []prepRow {
 			}, desc: lang.T("shop.xmas.desc")})
 	}
 	return rows
+}
+
+// left is the item worn in before that is no longer worn in after, if any.
+func left(before, after [game.NumSlots]*game.Item) *game.Item {
+	for _, it := range before {
+		if it != nil && !slices.Contains(after[:], it) {
+			return it
+		}
+	}
+	return nil
 }

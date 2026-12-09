@@ -79,6 +79,9 @@ func migrate(f *saveFile, old *legacy) {
 	if f.Version < 13 {
 		migrateV13Bag(f.Guild)
 	}
+	if f.Version < 14 {
+		migrateV14Daggers(f.Guild)
+	}
 	f.Game = nil
 	f.Version = saveVersion
 }
@@ -202,4 +205,35 @@ func migrateV13Bag(gd *Guild) {
 		gd.BagLevel = max(gd.BagLevel, h.BagLevel)
 		h.BagLevel, h.Shop = 0, nil
 	}
+}
+
+// offDaggerV13 is the kind the rogue's second dagger had before v14 removed it.
+const offDaggerV13 = 2
+
+// migrateV14Daggers turns the second dagger into a plain dagger with twice its base, since the off-hand now takes
+// any dagger; the dagger keeps its place, so a dagger in the off-hand stays there.
+func migrateV14Daggers(gd *Guild) {
+	for _, it := range guildItems(gd) {
+		if it.Slot == Shield && it.Kind == offDaggerV13 {
+			it.Slot, it.Kind, it.Base = Weapon, Dagger, it.Base*2
+			it.Name = nameAt(ItemNames[Weapon][Dagger], it.Floor)
+		}
+	}
+}
+
+// guildItems lists every item the guild holds: the chest, the shop and each hero's gear, bag and expedition.
+func guildItems(gd *Guild) []*Item {
+	items := append(slices.Clone(gd.Stash), gd.Shop...)
+	for _, h := range gd.Heroes {
+		items = append(items, h.Hero.Equip[:]...)
+		items = append(items, h.Shop...)
+		if e := h.Exp; e != nil {
+			items = append(items, e.StartEquip[:]...)
+			items = append(items, e.Bag...)
+			for _, f := range e.Level.Items {
+				items = append(items, f.Item)
+			}
+		}
+	}
+	return slices.DeleteFunc(items, func(it *Item) bool { return it == nil })
 }

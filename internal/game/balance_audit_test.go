@@ -338,6 +338,9 @@ func auditSynthHero(c Class, lvl, itemDepth int, r Rarity, up int, train [NumTra
 		case Armor:
 			kind = slices.Max(ClassGear[c].Armor)
 		case Shield:
+			if len(ClassGear[c].Offhand) == 0 {
+				continue
+			}
 			kind = ClassGear[c].Offhand[0]
 		}
 		h.Equip[s] = &Item{ID: uint64(s + 1), Slot: s, Kind: kind, Rarity: r, Base: ItemRoll(s, kind, itemDepth, r, 0.5), Upgrade: up}

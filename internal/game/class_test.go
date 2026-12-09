@@ -72,12 +72,15 @@ func TestWarriorAndClericShareWeapons(t *testing.T) {
 
 func TestOffhandAndStaff(t *testing.T) {
 	book := &Item{Slot: Shield, Kind: Book, Base: 4}
-	off := &Item{Slot: Shield, Kind: OffDagger, Base: 3}
+	dagger := &Item{Slot: Weapon, Kind: Dagger, Base: 6}
 	shield := &Item{Slot: Shield, Kind: PlainShield, Base: 5}
 	for c, want := range map[Class][3]bool{Warrior: {false, false, true}, Mage: {true, false, false}, Rogue: {false, true, false}, Cleric: {true, false, true}} {
-		if got := [3]bool{c.CanUse(book), c.CanUse(off), c.CanUse(shield)}; got != want {
+		if got := [3]bool{c.CanUse(book), c.CanUse(dagger), c.CanUse(shield)}; got != want {
 			t.Errorf("class %d uses book/dagger/shield %v, want %v", c, got, want)
 		}
+	}
+	if Rogue.DualWields() != true || Warrior.DualWields() || len(ClassGear[Rogue].Offhand) != 0 {
+		t.Error("only the rogue wields a dagger in the off-hand")
 	}
 	m := NewHero(Mage)
 	atk, intel, def, spell := m.Atk(), m.Attr(Int), m.Def(), m.SpellAtk()
@@ -88,11 +91,62 @@ func TestOffhandAndStaff(t *testing.T) {
 	}
 	r := NewHero(Rogue)
 	atk, def = r.Atk(), r.Def()
-	r.Equip[Shield] = off
+	r.Equip[Shield] = &Item{Slot: Weapon, Kind: Dagger, Base: 7}
 	if r.Atk() != atk+3 || r.Def() != def {
 		t.Errorf("rogue: atk %d→%d def %d→%d", atk, r.Atk(), def, r.Def())
 	}
-	if b, d := ItemBase(Shield, OffDagger, 20, Rare), ItemBase(Weapon, Dagger, 20, Rare); b != d/2 {
-		t.Errorf("second dagger base %v, want half of %v", b, d)
+}
+
+func TestRogueDaggerCascade(t *testing.T) {
+	dagger := func(base int) *Item { return &Item{Slot: Weapon, Kind: Dagger, Base: base} }
+	// main and off are the bonuses already worn (0 = empty); add is the dagger picked up.
+	for _, tc := range []struct {
+		main, off, add int
+		placed         bool
+		slot           Slot
+		wantMain       int
+		wantOff        int
+		wantOut        int
+	}{
+		{6, 0, 10, true, Weapon, 10, 6, 0},
+		{6, 0, 4, true, Shield, 6, 4, 0},
+		{6, 2, 4, true, Shield, 6, 4, 2},
+		{6, 4, 6, true, Shield, 6, 6, 4},
+		{6, 5, 8, true, Weapon, 8, 6, 5},
+		{6, 7, 8, true, Weapon, 8, 7, 6},
+		{6, 5, 3, false, 0, 6, 5, 0},
+		{6, 4, 5, false, 0, 6, 4, 0},
+	} {
+		g := &Game{Hero: NewHero(Rogue)}
+		g.Hero.Equip[Weapon] = dagger(tc.main)
+		g.Hero.Equip[Shield] = nil
+		if tc.off > 0 {
+			g.Hero.Equip[Shield] = dagger(tc.off)
+		}
+		add := dagger(tc.add)
+		slot, ok := g.placement(add)
+		if ok != tc.placed || ok && slot != tc.slot {
+			t.Errorf("dagger %d over %d/%d: placed %v in %v, want %v in %v", tc.add, tc.main, tc.off, ok, slot, tc.placed, tc.slot)
+			continue
+		}
+		if !ok {
+			continue
+		}
+		out := g.wear(add)
+		bonus := func(it *Item) int {
+			if it == nil {
+				return 0
+			}
+			return it.Bonus()
+		}
+		if got := bonus(g.Hero.Equip[Weapon]); got != tc.wantMain {
+			t.Errorf("dagger %d over %d/%d: main %d, want %d", tc.add, tc.main, tc.off, got, tc.wantMain)
+		}
+		if got := bonus(g.Hero.Equip[Shield]); got != tc.wantOff {
+			t.Errorf("dagger %d over %d/%d: off-hand %d, want %d", tc.add, tc.main, tc.off, got, tc.wantOff)
+		}
+		if got := bonus(out); got != tc.wantOut {
+			t.Errorf("dagger %d over %d/%d: left %d, want %d", tc.add, tc.main, tc.off, got, tc.wantOut)
+		}
 	}
 }
