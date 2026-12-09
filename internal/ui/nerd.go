@@ -71,6 +71,7 @@ func (m Model) nerdRows() []prepRow {
 	add("monster_growth", "+"+nerdPct(game.MonsterGrowthLin))
 	add("monster_atk", "×"+num(game.MonsterAtkMult))
 	add("monster_dex", fmt.Sprint(game.MonsterDexEvery))
+	add("monster_min_gain", num(game.MonsterMinGain))
 	add("monster_window", fmt.Sprint(game.MonsterWindow))
 	add("monster_count", fmt.Sprintf("%d–%d", game.MonstersPerLevel(1), game.MonstersPerLevel(1000)))
 	for _, k := range game.MonsterKinds {
@@ -140,6 +141,13 @@ func (m Model) nerdRows() []prepRow {
 	for _, sl := range []game.Slot{game.Weapon, game.Armor, game.Helmet, game.Boots} {
 		rows = append(rows, nerdRow(sec, lang.T("nerd.item_base", lang.T(slotNames[sl])), lang.T("nerd.floors.value",
 			itemBase(sl, 1), itemBase(sl, 10), itemBase(sl, 30)), lang.T("nerd.item_base."+[...]string{"weapon", "armor", "boots", "helmet"}[sl]+".desc")))
+	}
+	for _, k := range []struct {
+		kind int
+		key  string
+	}{{game.Book, "book"}, {game.OffDagger, "off_dagger"}} {
+		roll := func(d int) int { return game.ItemRoll(game.Shield, k.kind, d, game.Common, 0.5) }
+		rows = append(rows, nerdRow(sec, lang.T("nerd.item_base."+k.key), lang.T("nerd.floors.value", roll(1), roll(10), roll(30)), lang.T("nerd.item_base."+k.key+".desc")))
 	}
 	for r := game.Common; r < game.NumRarities; r++ {
 		rows = append(rows, nerdRow(sec, lang.T("nerd.rarity_mult", r.Name()), "×"+num(game.ItemBase(game.Weapon, 0, 0, r)/game.ItemBase(game.Weapon, 0, 0, game.Common)), lang.T("nerd.rarity_mult.desc")))

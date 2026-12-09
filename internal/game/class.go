@@ -35,7 +35,7 @@ func (c Class) CanUse(it *Item) bool {
 	case Armor:
 		return slices.Contains(gear.Armor, it.Kind)
 	case Shield:
-		return gear.Shield
+		return slices.Contains(gear.Offhand, it.Kind)
 	}
 	return true
 }

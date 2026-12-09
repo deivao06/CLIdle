@@ -62,6 +62,9 @@ func MonsterMissChance(dex int, h *Hero) float64 {
 // MonsterDexEvery is how many floors below its first floor a monster needs to gain 1 dexterity.
 const MonsterDexEvery = 2
 
+// MonsterMinGain is the least energy a monster gains per hero step, however fast the hero is.
+const MonsterMinGain = 0.5
+
 func MonstersPerLevel(depth int) int { return min(max(5, 3+depth/2), 12) }
 
 const (
@@ -188,7 +191,15 @@ func ItemBase(slot Slot, kind, depth int, r Rarity) float64 {
 		return (2 + float64(depth)*1.2) * rarityMult[r]
 	case Armor:
 		return (1 + float64(depth)*0.8) * rarityMult[r] * armorWeightMult[kind]
-	case Helmet, Shield:
+	case Shield:
+		switch kind {
+		case Book:
+			return 1 + float64(depth)/6 + float64(r)
+		case OffDagger:
+			return ItemBase(Weapon, Dagger, depth, r) / 2
+		}
+		return (1 + float64(depth)*0.8) * rarityMult[r] / 2
+	case Helmet:
 		return (1 + float64(depth)*0.8) * rarityMult[r] / 2
 	}
 	return 1 + float64(depth)/6 + float64(r)
@@ -203,7 +214,16 @@ func ItemDepth(slot Slot, kind int, r Rarity, base int) int {
 		d = (b/rarityMult[r] - 2) / 1.2
 	case Armor:
 		d = (b/(rarityMult[r]*armorWeightMult[kind]) - 1) / 0.8
-	case Helmet, Shield:
+	case Shield:
+		switch kind {
+		case Book:
+			d = (b - 1 - float64(r)) * 6
+		case OffDagger:
+			d = (2*b/rarityMult[r] - 2) / 1.2
+		default:
+			d = (2*b/rarityMult[r] - 1) / 0.8
+		}
+	case Helmet:
 		d = (2*b/rarityMult[r] - 1) / 0.8
 	default:
 		d = (b - 1 - float64(r)) * 6
@@ -216,23 +236,23 @@ const ItemSpread = 0.1
 // ItemRoll keeps a higher rarity at least as strong as a lower one from the same floor.
 func ItemRoll(slot Slot, kind, depth int, r Rarity, roll float64) int {
 	base := ItemBase(slot, kind, depth, r)
-	if slot != Boots {
+	if slot != Boots && !(slot == Shield && kind == Book) {
 		base *= 1 - ItemSpread + 2*ItemSpread*roll
 	}
 	return max(1, int(base+0.5))
 }
 
 type classGear struct {
-	Weapon []int
-	Armor  []int
-	Shield bool
+	Weapon  []int
+	Armor   []int
+	Offhand []int
 }
 
 var ClassGear = [NumClasses]classGear{
-	Warrior: {[]int{Blade, Mace}, []int{Light, Medium, Heavy}, true},
-	Mage:    {[]int{Staff}, []int{Light}, false},
-	Rogue:   {[]int{Dagger}, []int{Light, Medium}, false},
-	Cleric:  {[]int{Mace, Blade}, []int{Medium, Heavy}, true},
+	Warrior: {[]int{Blade, Mace}, []int{Light, Medium, Heavy}, []int{PlainShield}},
+	Mage:    {[]int{Staff}, []int{Light}, []int{Book}},
+	Rogue:   {[]int{Dagger}, []int{Light, Medium}, []int{OffDagger}},
+	Cleric:  {[]int{Mace, Blade}, []int{Medium, Heavy}, []int{PlainShield, Book}},
 }
 
 type abilityInfo struct {
@@ -309,7 +329,11 @@ var ItemNames = [NumSlots][][]itemName{
 	},
 	Boots:  {{{1, "item.leather_boots"}, {6, "item.reinforced_boots"}, {14, "item.swift_boots"}, {22, "item.elven_boots"}}},
 	Helmet: {{{1, "item.leather_cap"}, {8, "item.iron_helm"}, {18, "item.great_helm"}}},
-	Shield: {{{1, "item.buckler"}, {8, "item.kite_shield"}, {18, "item.tower_shield"}}},
+	Shield: {
+		PlainShield: {{1, "item.buckler"}, {8, "item.kite_shield"}, {18, "item.tower_shield"}},
+		Book:        {{1, "item.primer"}, {8, "item.grimoire"}, {18, "item.arcane_codex"}},
+		OffDagger:   {{1, "item.parrying_dagger"}, {8, "item.main_gauche"}, {18, "item.twin_fang"}},
+	},
 }
 
 const (

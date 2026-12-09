@@ -152,7 +152,7 @@ func NewHero(c Class) *Hero {
 
 func (h *Hero) MaxHP() int {
 	c := ClassHP[h.Class]
-	armor := h.bonus(Armor) + h.bonus(Helmet) + h.bonus(Shield)
+	armor := h.bonus(Armor) + h.bonus(Helmet) + h.offhand(PlainShield)
 	return (c.Base + (h.Level-1)*c.PerLevel + h.Attr(Con)*TrainHP + armor*ArmorHPPct/100) * (100 + h.Effect(Vigor)) / 100
 }
 
@@ -182,14 +182,22 @@ func (h *Hero) MaxMP() int {
 
 func (h *Hero) Attr(t Trait) int {
 	s := ClassStats[h.Class]
-	return s.Start[t] + s.Growth[t]*(h.Level-1)/2 + (h.Training[t]+h.Points[t])*TrainGain(t) + h.Bonus
+	n := s.Start[t] + s.Growth[t]*(h.Level-1)/2 + (h.Training[t]+h.Points[t])*TrainGain(t) + h.Bonus
+	if t == Int {
+		n += h.offhand(Book)
+	}
+	return n
 }
 
 func (h *Hero) Atk() int {
-	return HeroBaseAtk + h.bonus(Weapon) + h.Attr(h.Class.DamageAttr())
+	atk := HeroBaseAtk + h.Attr(h.Class.DamageAttr()) + h.offhand(OffDagger)
+	if w := h.Equip[Weapon]; w != nil && !w.IsStaff() {
+		atk += w.Bonus()
+	}
+	return atk
 }
 func (h *Hero) Def() int {
-	def := HeroBaseDef + (h.Level-1)/2 + h.bonus(Armor) + h.bonus(Helmet) + h.bonus(Shield)
+	def := HeroBaseDef + (h.Level-1)/2 + h.bonus(Armor) + h.bonus(Helmet) + h.offhand(PlainShield)
 	if h.Has(Aura) {
 		def += h.Attr(Int) * AuraDefPerInt
 	}
@@ -223,6 +231,13 @@ func (h *Hero) ManaPerStep() float64 {
 		return 0
 	}
 	return float64(manaRegenAcc(h.MaxMP())) / ManaRegenDiv
+}
+
+func (h *Hero) offhand(kind int) int {
+	if it := h.Equip[Shield]; it != nil && it.Kind == kind {
+		return it.Bonus()
+	}
+	return 0
 }
 
 func (h *Hero) bonus(s Slot) int {

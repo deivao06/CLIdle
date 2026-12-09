@@ -181,7 +181,7 @@ func (m Model) bestPick() int {
 
 // statDiff is how much the item raises its stat over what the hero has in that slot.
 func statDiff(h *game.Hero, it *game.Item) int {
-	if cur := h.Equip[it.Slot]; cur != nil {
+	if cur := h.Equip[it.Slot]; cur != nil && cur.StatName() == it.StatName() {
 		return it.Bonus() - cur.Bonus()
 	}
 	return it.Bonus()
@@ -245,7 +245,7 @@ func (m Model) pickCard(h *game.Game, i int, why string, w int) []string {
 			now = lang.T("pick.now", cur.Title(), cur.StatLabel())
 		}
 		if why == "" {
-			right = diffLabel(statDiff(hero, p.item), p.item.Slot.StatName())
+			right = diffLabel(statDiff(hero, p.item), p.item.StatName())
 		}
 	}
 	who := at + " " + name + "  " + sMuted.Render(hero.Class.Name()+" "+lang.T("guild.level", hero.Level))

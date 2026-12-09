@@ -56,9 +56,7 @@ func labKinds(c game.Class, s game.Slot) []int {
 	case game.Armor:
 		return gear.Armor
 	case game.Shield:
-		if !gear.Shield {
-			return nil
-		}
+		return gear.Offhand
 	}
 	return []int{0}
 }

@@ -163,8 +163,8 @@ func (s *Scenario) SetClass(c Class) {
 	if a := &s.Gear[Armor]; a.On && !slices.Contains(gear.Armor, a.Kind) {
 		a.Kind = gear.Armor[0]
 	}
-	if !gear.Shield {
-		s.Gear[Shield].On = false
+	if o := &s.Gear[Shield]; o.On && !slices.Contains(gear.Offhand, o.Kind) {
+		o.On = false
 	}
 	s.Gambits = heroGambits(s.hero())
 }

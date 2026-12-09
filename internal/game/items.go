@@ -27,6 +27,12 @@ const (
 )
 
 const (
+	PlainShield = iota
+	Book
+	OffDagger
+)
+
+const (
 	Light = iota
 	Medium
 	Heavy
@@ -110,7 +116,7 @@ func (it *Item) Bonus() int { return it.Base + it.Forged }
 
 // ForgeBase is the base the item would have as a common, which the blacksmith works from.
 func (it *Item) ForgeBase() int {
-	if it.Slot == Boots {
+	if it.Slot == Boots || it.IsBook() {
 		return it.Base
 	}
 	return max(1, int(float64(it.Base)/rarityMult[it.Rarity]+0.5))
@@ -173,8 +179,23 @@ func (s Slot) StatName() string {
 	return lang.T([...]string{"stat.atk", "stat.def", "stat.spd", "stat.def", "stat.def"}[s])
 }
 
+func (it *Item) StatName() string {
+	switch {
+	case it.IsStaff():
+		return lang.T("stat.spell")
+	case it.IsBook():
+		return lang.T("stat.int")
+	case it.Slot == Shield && it.Kind == OffDagger:
+		return lang.T("stat.atk")
+	}
+	return it.Slot.StatName()
+}
+
+func (it *Item) IsStaff() bool { return it.Slot == Weapon && it.Kind == Staff }
+func (it *Item) IsBook() bool  { return it.Slot == Shield && it.Kind == Book }
+
 func (it *Item) StatLabel() string {
-	s := fmt.Sprintf("%s +%d", it.Slot.StatName(), it.Bonus())
+	s := fmt.Sprintf("%s +%d", it.StatName(), it.Bonus())
 	if it.Upgrade > 0 {
 		s += lang.T("stat.base", it.Base)
 	}

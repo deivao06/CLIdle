@@ -3,6 +3,7 @@ package game
 import (
 	"fmt"
 	"os"
+	"slices"
 	"strconv"
 	"testing"
 )
@@ -50,7 +51,7 @@ func bossScenario(c Class, floor int, seed uint64, rarity Rarity, trained bool) 
 	gear := ClassGear[c]
 	kinds := [NumSlots]int{Weapon: gear.Weapon[0], Armor: gear.Armor[len(gear.Armor)-1]}
 	for slot := range NumSlots {
-		s.Gear[slot] = LabGear{On: Slot(slot) != Shield || gear.Shield, Kind: kinds[slot], Rarity: rarity, Depth: floor, Upgrade: UpgradeMax}
+		s.Gear[slot] = LabGear{On: Slot(slot) != Shield || slices.Contains(gear.Offhand, PlainShield), Kind: kinds[slot], Rarity: rarity, Depth: floor, Upgrade: UpgradeMax}
 	}
 	s.Floors = nil
 	f := s.EditFloor(floor)

@@ -69,3 +69,30 @@ func TestWarriorAndClericShareWeapons(t *testing.T) {
 		t.Fatal("only warrior and cleric share blades and maces")
 	}
 }
+
+func TestOffhandAndStaff(t *testing.T) {
+	book := &Item{Slot: Shield, Kind: Book, Base: 4}
+	off := &Item{Slot: Shield, Kind: OffDagger, Base: 3}
+	shield := &Item{Slot: Shield, Kind: PlainShield, Base: 5}
+	for c, want := range map[Class][3]bool{Warrior: {false, false, true}, Mage: {true, false, false}, Rogue: {false, true, false}, Cleric: {true, false, true}} {
+		if got := [3]bool{c.CanUse(book), c.CanUse(off), c.CanUse(shield)}; got != want {
+			t.Errorf("class %d uses book/dagger/shield %v, want %v", c, got, want)
+		}
+	}
+	m := NewHero(Mage)
+	atk, intel, def, spell := m.Atk(), m.Attr(Int), m.Def(), m.SpellAtk()
+	m.Equip[Weapon].Base += 10
+	m.Equip[Shield] = book
+	if m.Atk() != atk || m.Attr(Int) != intel+4 || m.Def() != def || m.SpellAtk() != spell+14 {
+		t.Errorf("mage: atk %d→%d int %d→%d def %d→%d spell %d→%d", atk, m.Atk(), intel, m.Attr(Int), def, m.Def(), spell, m.SpellAtk())
+	}
+	r := NewHero(Rogue)
+	atk, def = r.Atk(), r.Def()
+	r.Equip[Shield] = off
+	if r.Atk() != atk+3 || r.Def() != def {
+		t.Errorf("rogue: atk %d→%d def %d→%d", atk, r.Atk(), def, r.Def())
+	}
+	if b, d := ItemBase(Shield, OffDagger, 20, Rare), ItemBase(Weapon, Dagger, 20, Rare); b != d/2 {
+		t.Errorf("second dagger base %v, want half of %v", b, d)
+	}
+}

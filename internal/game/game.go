@@ -324,6 +324,9 @@ func (g *Game) better(it *Item) bool {
 	if cur == nil {
 		return true
 	}
+	if cur.Kind != it.Kind && it.Slot == Shield {
+		return false
+	}
 	if p := g.Config.PreferEffect; p > 0 {
 		if a, b := it.EffectValue(Effect(p-1)), cur.EffectValue(Effect(p-1)); a != b {
 			return a > b
@@ -642,7 +645,7 @@ func (g *Game) monstersAct(r *round, fast bool) {
 			}
 			m.Awake = true
 		}
-		gain := float64(m.Spd) / float64(h.Spd())
+		gain := max(float64(m.Spd)/float64(h.Spd()), MonsterMinGain)
 		if m.Slowed > 0 {
 			m.Slowed--
 			gain /= 2
