@@ -218,6 +218,7 @@ func (g *Game) step() {
 	h := g.Hero
 	r := &round{}
 	fighting := g.inCombat()
+	near := g.adjacentMonster() != nil
 	g.regenMana()
 	g.monstersAct(r, true)
 	drive := ActExplore
@@ -236,7 +237,7 @@ func (g *Game) step() {
 		g.LastDeath = append(g.LastDeath, lines...)
 		return
 	}
-	g.Exp.Fighting = fighting
+	g.Exp.Fighting = fighting && (near || g.struck())
 	switch {
 	case g.Exp.Retreating && h.Pos == l.Up:
 		g.returnToTown()
@@ -719,7 +720,7 @@ func (m *Monster) moveToward(l *Level, dist []int, hero Pos) {
 	}
 	for _, d := range Dirs8 {
 		n := m.Pos.Add(d)
-		if !l.In(n) || n == hero || !l.CanStep(m.Pos, n) || l.MonsterAt(n) != nil || l.At(n) == Door && !m.OpensDoors() {
+		if !l.In(n) || n == hero || !l.CanStep(m.Pos, n) || l.MonsterAt(n) != nil {
 			continue
 		}
 		if nd := dist[n.Y*MapW+n.X]; nd >= 0 && nd < bestD {
@@ -825,7 +826,14 @@ func (g *Game) explored() bool {
 func (g *Game) chooseStep(mode ExploreMode) (Pos, bool) {
 	l := g.Exp.Level
 	if g.Exp.Retreating {
-		return l.pathStep(g.Hero.Pos, g.passable, func(p Pos) bool { return p == l.Up })
+		h := g.Hero.Pos
+		up := func(p Pos) bool { return p == l.Up }
+		unseen := func(p Pos) bool { return g.known(p) && (l.MonsterAt(p) == nil || !l.Visible(h, p)) }
+		if next, ok := l.pathStep(h, unseen, up); ok && l.MonsterAt(next) == nil {
+			return next, true
+		}
+		next, ok := l.pathStep(h, g.known, up)
+		return next, ok && l.MonsterAt(next) == nil
 	}
 	next, i := g.plan(mode)
 	return next, i >= 0

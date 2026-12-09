@@ -36,9 +36,6 @@ type Monster struct {
 	Xmas bool `json:",omitempty"`
 }
 
-// OpensDoors is false for beasts, which a closed door stops.
-func (m *Monster) OpensDoors() bool { return m.Boss || !m.Info().Beast }
-
 func (m *Monster) Info() MonsterKind {
 	k := MonsterKinds[m.Kind]
 	if m.Boss {

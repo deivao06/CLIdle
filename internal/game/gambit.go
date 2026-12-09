@@ -443,6 +443,12 @@ func (g *Game) markActed(i int) {
 	e.Acted = i + 1
 }
 
+// struck reports whether the hero attacked or cast an attack spell this step.
+func (g *Game) struck() bool {
+	a := g.Exp.Acted - 1
+	return a >= 0 && a < len(g.Config.Gambits) && g.Config.Gambits[a].Do.offensive()
+}
+
 // offensive actions never run while the hero retreats without a retreat rule to rank them.
 func (a Action) offensive() bool {
 	return a == ActHolyLight || a == ActAttack || a >= ActSpells && a <= ActSleep
@@ -643,8 +649,7 @@ func (g *Game) comingTo(p Pos) bool {
 		if !m.Awake || m.Asleep > 0 || !l.Visible(p, m.Pos) {
 			continue
 		}
-		open := func(q Pos) bool { return l.At(q) != Door || m.OpensDoors() }
-		if _, ok := l.pathStep(m.Pos, open, func(q Pos) bool { return q == h }); ok {
+		if _, ok := l.pathStep(m.Pos, func(Pos) bool { return true }, func(q Pos) bool { return q == h }); ok {
 			return true
 		}
 	}

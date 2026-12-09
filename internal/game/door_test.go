@@ -28,27 +28,18 @@ func TestClosedDoorBlocksSight(t *testing.T) {
 	}
 }
 
-func TestBeastsStopAtClosedDoors(t *testing.T) {
+func TestMonstersOpenClosedDoors(t *testing.T) {
 	_, l := doorLevel()
 	dist := l.distMap(Pos{5, 5})
 	wolf := &Monster{Kind: 4, Pos: Pos{11, 5}}
-	orc := &Monster{Kind: 6, Pos: Pos{11, 5}}
-	if !MonsterKinds[wolf.Kind].Beast || MonsterKinds[orc.Kind].Beast {
-		t.Fatal("kinds changed")
-	}
 	l.Mons = []*Monster{wolf}
 	wolf.moveToward(l, dist, Pos{5, 5})
-	if wolf.Pos != (Pos{11, 5}) || l.At(Pos{10, 5}) != Door {
-		t.Fatalf("wolf at %v, door %v", wolf.Pos, l.At(Pos{10, 5}))
+	if wolf.Pos != (Pos{11, 5}) || l.At(Pos{10, 5}) != OpenDoor {
+		t.Fatalf("wolf should spend its move opening: at %v, door %v", wolf.Pos, l.At(Pos{10, 5}))
 	}
-	l.Mons = []*Monster{orc}
-	orc.moveToward(l, dist, Pos{5, 5})
-	if orc.Pos != (Pos{11, 5}) || l.At(Pos{10, 5}) != OpenDoor {
-		t.Fatalf("orc should spend its move opening: at %v, door %v", orc.Pos, l.At(Pos{10, 5}))
-	}
-	orc.moveToward(l, dist, Pos{5, 5})
-	if orc.Pos != (Pos{10, 5}) {
-		t.Fatalf("orc should walk through: at %v", orc.Pos)
+	wolf.moveToward(l, dist, Pos{5, 5})
+	if wolf.Pos != (Pos{10, 5}) {
+		t.Fatalf("wolf should walk through: at %v", wolf.Pos)
 	}
 }
 

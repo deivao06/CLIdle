@@ -51,7 +51,7 @@ A ideia é deixar um terminal pequeno rodando e ter uma progressão satisfatóri
 
 - O herói entra na dungeon, sai quando quiser e guarda o loot.
 - **Morte:** perde 75% do ouro (`DeathKeepGoldPct`) e tudo o que está na mochila; mantém nível/XP, poções e tudo o que está equipado, mesmo itens achados nessa expedição (2026-11-19, pedido do dono depois do relato de um amigo; antes voltava o equipamento com que saiu da cidade). Volta para a cidade.
-- **Volta:** o herói sai pela escada `<` do andar atual. Na retirada (qualquer motivo) ele foge: ignora combate, só se cura (poção, magia de cura, segundo fôlego) e ataca apenas o monstro que bloqueia o único caminho; o ouro é guardado e a mochila é vendida automaticamente.
+- **Volta:** o herói sai pela escada `<` do andar atual. Na retirada (qualquer motivo) ele foge: ignora combate, só se cura (poção, magia de cura, segundo fôlego) e ataca apenas o monstro que bloqueia o único caminho, andando até ele (desvia só dos monstros que vê; 2026-12-09: antes desviava até dos que não via e ficava parado esperando); o ouro é guardado e a mochila é vendida automaticamente.
 - **Retirada automática:** regras Recuar nas táticas (padrão: mochila cheia; sem poções com HP < 30%; "último andar" é uma regra "terminou o andar ≥ N → Recuar", que vale ao chegar na escada `>`).
 - **Início:** o jogo começa na cidade; a expedição parte com `e` ou "Partir agora" na lista da cidade.
 - **Auto-expedição:** liga/desliga (desligada por padrão). Ao terminar, inicia outra com a mesma configuração.
@@ -79,7 +79,7 @@ A ideia é deixar um terminal pequeno rodando e ter uma progressão satisfatóri
 - **Teto de ouro (2026-11-13):** o ouro para em `MaxGold` (maior inteiro de 64 bits) em vez de estourar e ficar negativo; o passo v9 de `migrate.go` põe no teto quem já estava negativo. A curva exponencial das pilhas continua; o limite de 100 andares por dungeon (planejado) resolve de vez.
 - Monstros crescem de forma linear: +45% dos atributos-base por andar abaixo do primeiro andar em que aparecem (`MonsterScale = 1 + 0,45·n`). A curva exponencial anterior (15%/12% por andar) criava uma parede no andar 36–45; ver `docs/balance-audit/`.
 - Geração estilo Rogue: salas retangulares + corredores, escada `>`.
-- **Portas (2026-11-18):** nascem fechadas (`+`, aberta `'`) e bloqueiam a visão. Abrir custa um passo, para herói e monstros. Bichos (rato, morcego, lobo, lobisomem, dragão jovem: `MonsterKind.Beast`) não abrem; os outros e os chefes abrem. Monstros nunca fecham. O herói fecha a porta atrás de si ao fugir ou recuar (de graça, no passo em que sai da porta). Cavernas não têm portas.
+- **Portas (2026-11-18):** nascem fechadas (`+`, aberta `'`) e bloqueiam a visão. Abrir custa um passo, para herói e monstros. Todos os monstros abrem (2026-12-09: antes os bichos não abriam e ficavam parados na porta, com o herói esperando por eles). Monstros nunca fecham. O herói fecha a porta atrás de si ao fugir ou recuar (de graça, no passo em que sai da porta). Cavernas não têm portas.
 - **IA de caminho (2026-11-18):** o herói só desvia dos monstros que vê e persegue os que já avistou (`Monster.Spotted`), para não ficar indo e voltando quando um monstro some atrás de um canto ou está escondido numa porta.
 - O chefe fica na sala da escada `>`; só dá para descer depois de derrotá-lo. Ele deixa cair um item raro (50%), épico (`BossEpicChance`, 47%) ou lendário (`BossLegendaryChance`, 3%). O jogo é hardcore: épicos e lendários são raros (chão: 1% e 0,2% por item; a loja nunca vende lendário).
 - O chefe dorme até o herói encostar nele. O herói **não sabe** se vence o chefe: não há estimativa nem recuo por chefe forte; ele luta como contra qualquer monstro (só recua pelas regras normais, como HP baixo sem poções).
@@ -87,7 +87,7 @@ A ideia é deixar um terminal pequeno rodando e ter uma progressão satisfatóri
 - Matar um chefe desbloqueia atalho para o andar seguinte (começar no andar 11, 21...).
 - Comportamento por andar configurável: explorar tudo (padrão) ou descer direto ao achar `>`.
 - Combate roguelike: esbarra no monstro e ataca, por turnos, automático.
-- Combate em ritmo fixo (1 rodada/s); a primeira rodada sai no ritmo do passo, para o combate não parecer travado ao começar. A Velocidade decide quem ataca primeiro e dá ataques extras.
+- Combate em ritmo fixo (1 rodada/s); a primeira rodada sai no ritmo do passo, para o combate não parecer travado ao começar. O ritmo de combate só segue enquanto há monstro colado ou o herói ataca ou lança magia de ataque; fugindo ou recuando com monstro no alcance da magia, ele anda no ritmo normal (2026-12-09: o mago fugia a 1 passo/s). A Velocidade decide quem ataca primeiro e dá ataques extras.
 - Log com uma linha por rodada; linhas iguais seguidas viram `×N`.
 - Itens: equipa sozinho se for melhor; mochila com limite.
 
