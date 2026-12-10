@@ -194,7 +194,7 @@ func (it *Item) StatName() string {
 // SlotLabel is the stat label of an item in a slot of the hero's gear: a dagger in the off-hand counts half.
 func SlotLabel(s Slot, it *Item) string {
 	if s == Shield && it.Slot == Weapon {
-		return lang.T("stat.offhand", it.StatName(), it.Bonus()/2)
+		return lang.T("stat.offhand", it.StatName(), it.Bonus()/2) + it.extras()
 	}
 	return it.StatLabel()
 }
@@ -207,6 +207,12 @@ func (it *Item) StatLabel() string {
 	if it.Upgrade > 0 {
 		s += lang.T("stat.base", it.Base)
 	}
+	return s + it.extras()
+}
+
+// extras are the item's effects, as they follow its stat in a label.
+func (it *Item) extras() string {
+	s := ""
 	for _, f := range it.Effects {
 		s += ", " + f.Label()
 	}

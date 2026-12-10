@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"fmt"
 	"slices"
+	"strings"
 	"time"
 
 	"clidle/internal/game"
@@ -306,10 +307,11 @@ func (m Model) pickHead() string {
 func (m Model) pickRows() []prepRow {
 	sec := lang.T("pick.who")
 	var rows []prepRow
-	for _, r := range m.pickTargets() {
+	for j, r := range m.pickTargets() {
 		h, i := r.h, slices.Index(m.g.Guild.Heroes, r.h)
 		why := m.refuse(h)
-		card := func(w int) []string { return m.pickCard(h, i, r.slot, why, w) }
+		open := j == m.cursor
+		card := func(w int) []string { return m.pickCard(h, i, r.slot, why, open, w) }
 		row := prepRow{section: sec, card: card, desc: lang.T("pick.desc")}
 		switch {
 		case why == "" && m.pick.item != nil && m.pick.hand != nil && h.Hero.TwoHands(m.pick.item):
@@ -325,7 +327,8 @@ func (m Model) pickRows() []prepRow {
 }
 
 // pickCard is a hero in the picker: who, then what they have now in the item's place.
-func (m Model) pickCard(h *game.Game, i int, slot game.Slot, why string, w int) []string {
+// The selected hero opens to show all their gear, with the piece that comes off marked and the effects it changes.
+func (m Model) pickCard(h *game.Game, i int, slot game.Slot, why string, open bool, w int) []string {
 	hero, p := h.Hero, m.pick
 	name, at, right := sTitle.Render(hero.Name), heroStyle(i).Render("@"), ""
 	if why != "" {
@@ -346,7 +349,54 @@ func (m Model) pickCard(h *game.Game, i int, slot game.Slot, why string, w int) 
 		who += "  " + sStats.Render(lang.T(map[game.Slot]string{game.Weapon: "pick.main_hand", game.Shield: "pick.off_hand"}[slot]))
 	}
 	w = min(w, heroCardMaxW)
-	return []string{ends(who, right, w), "    " + sMuted.Render(ellipsis(now, w-4))}
+	lines := []string{ends(who, right, w)}
+	if p.item == nil || !open {
+		st := sMuted
+		if cur := hero.Equip[max(slot, 0)]; p.item != nil && cur != nil {
+			st = itemStyle(cur)
+		}
+		return append(lines, "    "+st.Render(ellipsis(now, w-4)))
+	}
+	for s, cur := range hero.Equip {
+		mark, st, text := "  ", sMuted, lang.T("pick.empty_slot")
+		if cur != nil {
+			st, text = itemStyle(cur), cur.Title()+"  "+game.SlotLabel(game.Slot(s), cur)
+		}
+		if game.Slot(s) == slot {
+			mark = sTitle.Render("→ ")
+		}
+		for k, l := range strings.Split(st.Width(w-8).Render(text), "\n") {
+			lead := "    " + mark + string(game.Slot(s).Glyph()) + " "
+			if k > 0 {
+				lead = strings.Repeat(" ", 8)
+			}
+			lines = append(lines, lead+l)
+		}
+		if game.Slot(s) == slot && why == "" {
+			if d := effectDiff(p.item, cur); d != "" {
+				lines = append(lines, strings.Repeat(" ", 8)+d)
+			}
+		}
+	}
+	return lines
+}
+
+// effectDiff is how each effect changes when it replaces cur, or "" when none does.
+func effectDiff(it, cur *game.Item) string {
+	var out []string
+	for k := range game.NumEffects {
+		d := it.EffectValue(k)
+		if cur != nil {
+			d -= cur.EffectValue(k)
+		}
+		switch f := (game.ItemEffect{Kind: k, Value: max(d, -d)}); {
+		case d > 0:
+			out = append(out, sHPGood.Render("▲ "+f.Label()))
+		case d < 0:
+			out = append(out, sWarn.Render("▼ "+f.Label()))
+		}
+	}
+	return strings.Join(out, "  ")
 }
 
 func diffLabel(diff int, stat string) string {
