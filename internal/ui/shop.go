@@ -24,6 +24,7 @@ type pickDraft struct {
 	potion bool
 	price  int
 	give   func(h *game.Game)
+	hand   func(h *game.Game, s game.Slot)
 }
 
 // say shows a short message in the footer; ok tells good news from a refusal.
@@ -45,6 +46,9 @@ func (m Model) shopRows() []prepRow {
 		rows = append(rows, prepRow{section: sec, card: priceCard(string(it.Slot.Glyph())+" "+it.Title(), it.StatLabel(), m.priced(itemStyle(it), price), goldText(price), m.goldFor(price)),
 			act: func(m *Model) {
 				m.pickFor(it, false, price, func(h *game.Game) { h.BuyShop(slices.Index(gd.Shop, it)) })
+				if m.pick != nil {
+					m.pick.hand = func(h *game.Game, s game.Slot) { h.BuyShopIn(slices.Index(gd.Shop, it), s) }
+				}
 			}, desc: lang.T("shop.item.desc", it.Rarity.Name())})
 	}
 	if len(gd.Shop) == 0 {
@@ -122,6 +126,9 @@ func (m Model) chestRows() []prepRow {
 		row := prepRow{section: chest, card: priceCard(string(it.Slot.Glyph())+" "+it.Title(), it.StatLabel(), itemStyle(it), lang.T("chest.sells", sells), sGold.Faint(true)),
 			act: func(m *Model) {
 				m.pickFor(it, false, 0, func(h *game.Game) { h.EquipStash(slices.Index(gd.Stash, it)) })
+				if m.pick != nil {
+					m.pick.hand = func(h *game.Game, s game.Slot) { h.EquipStashIn(slices.Index(gd.Stash, it), s) }
+				}
 			},
 			sell:    func() { gd.SellStash(slices.Index(gd.Stash, it)) },
 			sellMsg: lang.T("chest.sold", it.Title(), sells),
@@ -160,23 +167,56 @@ func (m *Model) pickFor(it *game.Item, potion bool, price int, give func(h *game
 	m.cursor = m.bestPick()
 }
 
-// bestPick is the hero the picker starts on: the one the item helps most, or the one with the fewest potions.
+// bestPick is the row the picker starts on: the hero (and hand) the item helps most, or the one with the fewest potions.
 func (m Model) bestPick() int {
 	best, score := 0, 0
 	found := false
-	for i, h := range m.g.Guild.Heroes {
-		if m.refuse(h) != "" {
+	for i, r := range m.pickTargets() {
+		if m.refuse(r.h) != "" {
 			continue
 		}
-		s := -h.Hero.Potions
+		s := -r.h.Hero.Potions
 		if m.pick.item != nil {
-			s = statDiff(h.Hero, m.pick.item)
+			s = slotDiff(r.h.Hero, m.pick.item, r.slot)
 		}
 		if !found || s > score {
 			best, score, found = i, s, true
 		}
 	}
 	return best
+}
+
+// pickTarget is a row of the picker: a hero, and the hand when the item fits both.
+type pickTarget struct {
+	h    *game.Game
+	slot game.Slot
+}
+
+func (m Model) pickTargets() []pickTarget {
+	var out []pickTarget
+	for _, h := range m.g.Guild.Heroes {
+		if p := m.pick; p.item != nil && p.hand != nil && h.Hero.TwoHands(p.item) && m.refuse(h) == "" {
+			out = append(out, pickTarget{h, game.Weapon}, pickTarget{h, game.Shield})
+			continue
+		}
+		slot := game.Auto
+		if m.pick.item != nil {
+			slot = m.pick.item.Slot
+		}
+		out = append(out, pickTarget{h, slot})
+	}
+	return out
+}
+
+// slotDiff is statDiff for the slot s: a dagger in the off-hand counts half.
+func slotDiff(h *game.Hero, it *game.Item, s game.Slot) int {
+	if s == game.Shield && it.Slot == game.Weapon {
+		if cur := h.Equip[s]; cur != nil {
+			return it.Bonus()/2 - cur.Bonus()/2
+		}
+		return it.Bonus() / 2
+	}
+	return statDiff(h, it)
 }
 
 // statDiff is how much the item raises its stat over what the hero has in that slot.
@@ -217,13 +257,17 @@ func (m Model) pickHead() string {
 func (m Model) pickRows() []prepRow {
 	sec := lang.T("pick.who")
 	var rows []prepRow
-	for i, h := range m.g.Guild.Heroes {
+	for _, r := range m.pickTargets() {
+		h, i := r.h, slices.Index(m.g.Guild.Heroes, r.h)
 		why := m.refuse(h)
-		card := func(w int) []string { return m.pickCard(h, i, why, w) }
+		card := func(w int) []string { return m.pickCard(h, i, r.slot, why, w) }
 		row := prepRow{section: sec, card: card, desc: lang.T("pick.desc")}
-		if why == "" {
-			row.act = func(m *Model) { m.giveTo(h) }
-		} else {
+		switch {
+		case why == "" && m.pick.item != nil && m.pick.hand != nil && h.Hero.TwoHands(m.pick.item):
+			row.act = func(m *Model) { m.giveTo(h, func(h *game.Game) { m.pick.hand(h, r.slot) }) }
+		case why == "":
+			row.act = func(m *Model) { m.giveTo(h, m.pick.give) }
+		default:
 			row.act = func(m *Model) { m.say(lang.T("pick.cannot", h.Hero.Name, why), false) }
 		}
 		rows = append(rows, row)
@@ -232,7 +276,7 @@ func (m Model) pickRows() []prepRow {
 }
 
 // pickCard is a hero in the picker: who, then what they have now in the item's place.
-func (m Model) pickCard(h *game.Game, i int, why string, w int) []string {
+func (m Model) pickCard(h *game.Game, i int, slot game.Slot, why string, w int) []string {
 	hero, p := h.Hero, m.pick
 	name, at, right := sTitle.Render(hero.Name), heroStyle(i).Render("@"), ""
 	if why != "" {
@@ -241,14 +285,17 @@ func (m Model) pickCard(h *game.Game, i int, why string, w int) []string {
 	now := lang.T("pick.potions", hero.Potions, game.MaxPotions)
 	if p.item != nil {
 		now = lang.T("pick.empty_slot")
-		if cur := hero.Equip[p.item.Slot]; cur != nil {
-			now = lang.T("pick.now", cur.Title(), cur.StatLabel())
+		if cur := hero.Equip[slot]; cur != nil {
+			now = lang.T("pick.now", cur.Title(), game.SlotLabel(slot, cur))
 		}
 		if why == "" {
-			right = diffLabel(statDiff(hero, p.item), p.item.StatName())
+			right = diffLabel(slotDiff(hero, p.item, slot), p.item.StatName())
 		}
 	}
 	who := at + " " + name + "  " + sMuted.Render(hero.Class.Name()+" "+lang.T("guild.level", hero.Level))
+	if p.item != nil && p.hand != nil && why == "" && hero.TwoHands(p.item) {
+		who += "  " + sStats.Render(lang.T(map[game.Slot]string{game.Weapon: "pick.main_hand", game.Shield: "pick.off_hand"}[slot]))
+	}
 	w = min(w, heroCardMaxW)
 	return []string{ends(who, right, w), "    " + sMuted.Render(ellipsis(now, w-4))}
 }
@@ -264,11 +311,11 @@ func diffLabel(diff int, stat string) string {
 }
 
 // giveTo hands the picked item or potion to h. An item closes the picker; potions keep it open for more.
-func (m *Model) giveTo(h *game.Game) {
+func (m *Model) giveTo(h *game.Game, give func(h *game.Game)) {
 	p := m.pick
 	gold := m.g.Guild.Gold
 	before := h.Hero.Equip
-	p.give(h)
+	give(h)
 	spent := gold - m.g.Guild.Gold
 	if p.potion {
 		if spent == 0 {

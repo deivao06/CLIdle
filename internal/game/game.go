@@ -381,6 +381,19 @@ func (g *Game) wear(it *Item) *Item {
 	return cur
 }
 
+// TwoHands says whether the hero can carry it in either hand: a dagger for a rogue.
+func (h *Hero) TwoHands(it *Item) bool { return it.Slot == Weapon && h.Class.DualWields() }
+
+// wearIn puts it in the hand the player chose and returns what was there; Auto leaves the choice to wear.
+func (g *Game) wearIn(it *Item, s Slot) *Item {
+	if s == Auto || s != it.Slot && !(s == Shield && g.Hero.TwoHands(it)) {
+		return g.wear(it)
+	}
+	old := g.Hero.Equip[s]
+	g.Hero.Equip[s] = it
+	return old
+}
+
 func (g *Game) wantedItem(p Pos) bool {
 	l := g.Exp.Level
 	i := l.ItemAt(p)

@@ -105,7 +105,7 @@ func TestLegendaryIsNeverSoldOnItsOwn(t *testing.T) {
 	old := &Item{Slot: Armor, Base: 2, Rarity: Legendary}
 	g.Hero.Equip[Armor] = old
 	g.Guild.Gold = 0
-	g.equipBought(&Item{Slot: Armor, Base: 9})
+	g.equipBought(&Item{Slot: Armor, Base: 9}, Auto)
 	if g.Guild.Gold != 0 || g.Guild.Stash[len(g.Guild.Stash)-1] != old {
 		t.Fatalf("legendary sold when buying, gold %d", g.Guild.Gold)
 	}

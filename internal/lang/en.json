@@ -1165,6 +1165,8 @@
   "pick.full": "potions full",
   "pick.potions": "Potions %d/%d",
   "pick.empty_slot": "Nothing in this slot",
+  "pick.main_hand": "main hand",
+  "pick.off_hand": "off-hand",
   "pick.now": "Now: %s %s",
   "pick.desc": "Gray heroes can't take it now: the reason is on the right.",
   "pick.gave": "%s equips %s.",

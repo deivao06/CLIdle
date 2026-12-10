@@ -1165,6 +1165,8 @@
   "pick.full": "poções cheias",
   "pick.potions": "Poções %d/%d",
   "pick.empty_slot": "Nada neste espaço",
+  "pick.main_hand": "mão principal",
+  "pick.off_hand": "mão secundária",
   "pick.now": "Agora: %s %s",
   "pick.desc": "Heróis em cinza não podem levar agora: o motivo está à direita.",
   "pick.gave": "%s equipa %s.",

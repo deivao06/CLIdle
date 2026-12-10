@@ -501,3 +501,27 @@ func TestGuildCursorMovesAcrossTheHeroGrid(t *testing.T) {
 		}
 	}
 }
+
+func TestChestDaggerAsksWhichHand(t *testing.T) {
+	g := game.New(1, game.Rogue)
+	g.Hero.FreePoints = 0
+	w := game.New(2, game.Warrior)
+	w.Guild, w.Hero.FreePoints = g.Guild, 0
+	g.Guild.Heroes = append(g.Guild.Heroes, w)
+	main, off, add := &game.Item{Slot: game.Weapon, Kind: game.Dagger, Base: 10}, &game.Item{Slot: game.Weapon, Kind: game.Dagger, Base: 6}, &game.Item{Slot: game.Weapon, Kind: game.Dagger, Base: 5}
+	g.Hero.Equip[game.Weapon], g.Hero.Equip[game.Shield] = main, off
+	g.Guild.Stash = []*game.Item{add}
+	m := New(g)
+	m.w, m.h = 100, 30
+	m.tab, m.cursor = tabChest, 0
+	m.prepKey("enter")
+	if rows := m.rows(); m.pick == nil || len(rows) != 3 {
+		t.Fatalf("the rogue should get a row per hand and the warrior one: %d rows", len(rows))
+	}
+	t.Log("\n" + m.View())
+	m.cursor = 1
+	m.prepKey("enter")
+	if g.Hero.Equip[game.Weapon] != main || g.Hero.Equip[game.Shield] != add || len(g.Guild.Stash) != 1 || g.Guild.Stash[0] != off {
+		t.Fatalf("the dagger did not go to the off-hand: stash %v", g.Guild.Stash)
+	}
+}

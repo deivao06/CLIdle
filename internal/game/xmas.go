@@ -97,7 +97,7 @@ func (g *Game) BuyXmas(i int, it *Item) bool {
 	}
 	gd.Ornaments -= price
 	it.ID = gd.RNG.Uint64()
-	g.equipBought(it)
+	g.equipBought(it, Auto)
 	return true
 }
 

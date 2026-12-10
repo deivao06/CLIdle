@@ -100,20 +100,22 @@ func (g *Game) Refuse(it *Item) error {
 }
 
 // BuyShop buys the guild shop's i-th item for g, who equips it at once.
-func (g *Game) BuyShop(i int) {
+func (g *Game) BuyShop(i int) { g.BuyShopIn(i, Auto) }
+
+func (g *Game) BuyShopIn(i int, s Slot) {
 	gd := g.Guild
 	if i < 0 || i >= len(gd.Shop) || g.Refuse(gd.Shop[i]) != nil || !g.spend(ShopPrice(gd.Shop[i])) {
 		return
 	}
 	it := gd.Shop[i]
 	gd.Shop = slices.Delete(gd.Shop, i, i+1)
-	g.equipBought(it)
+	g.equipBought(it, s)
 }
 
-func (g *Game) equipBought(it *Item) {
+func (g *Game) equipBought(it *Item, s Slot) {
 	h := g.Hero
 	msg := lang.T("log.hero_equips", it.Title(), it.StatLabel())
-	if old := g.wear(it); old != nil {
+	if old := g.wearIn(it, s); old != nil {
 		g.Guild.Stash = append(g.Guild.Stash, old)
 		msg += lang.T("log.kept_old", old.Title())
 	}
@@ -206,7 +208,9 @@ func (g *Game) arriveInTown() {
 	}
 }
 
-func (g *Game) EquipStash(i int) {
+func (g *Game) EquipStash(i int) { g.EquipStashIn(i, Auto) }
+
+func (g *Game) EquipStashIn(i int, s Slot) {
 	if !g.InTown() || i < 0 || i >= len(g.Guild.Stash) {
 		return
 	}
@@ -215,7 +219,7 @@ func (g *Game) EquipStash(i int) {
 		g.logf(LogInfo, "%s", lang.T("log.cannot_use", it.Title()))
 		return
 	}
-	if old := g.wear(it); old != nil {
+	if old := g.wearIn(it, s); old != nil {
 		g.Guild.Stash[i] = old
 	} else {
 		g.Guild.Stash = slices.Delete(g.Guild.Stash, i, i+1)

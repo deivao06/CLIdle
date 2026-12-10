@@ -150,3 +150,26 @@ func TestRogueDaggerCascade(t *testing.T) {
 		}
 	}
 }
+
+func TestStashDaggerGoesToChosenHand(t *testing.T) {
+	dagger := func(base int) *Item { return &Item{Slot: Weapon, Kind: Dagger, Base: base} }
+	for _, s := range []Slot{Weapon, Shield} {
+		g := New(9, Rogue)
+		main, off, add := dagger(10), dagger(6), dagger(5)
+		g.Hero.Equip[Weapon], g.Hero.Equip[Shield] = main, off
+		g.Guild.Stash = []*Item{add}
+		g.EquipStashIn(0, s)
+		want := map[Slot][2]*Item{Weapon: {add, off}, Shield: {main, add}}[s]
+		old := map[Slot]*Item{Weapon: main, Shield: off}[s]
+		if g.Hero.Equip[Weapon] != want[0] || g.Hero.Equip[Shield] != want[1] || len(g.Guild.Stash) != 1 || g.Guild.Stash[0] != old {
+			t.Errorf("hand %d: main %v off %v stash %v", s, g.Hero.Equip[Weapon], g.Hero.Equip[Shield], g.Guild.Stash)
+		}
+	}
+	w := New(9, Warrior)
+	sword := &Item{Slot: Weapon, Base: 5}
+	w.Guild.Stash = []*Item{sword}
+	w.EquipStashIn(0, Shield)
+	if w.Hero.Equip[Shield] == sword {
+		t.Error("a warrior put a sword in the off-hand")
+	}
+}

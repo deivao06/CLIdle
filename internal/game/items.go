@@ -19,6 +19,9 @@ const (
 	NumSlots
 )
 
+// Auto lets the game pick where an item goes.
+const Auto Slot = -1
+
 const (
 	Blade = iota
 	Staff
