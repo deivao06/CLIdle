@@ -59,6 +59,7 @@ type Model struct {
 	logMax    *int
 	shown     *scrolled
 	chestPage *int
+	chestSift *chestFilter
 	lastTick  time.Time
 	rule      int
 	ruleAt    time.Time
@@ -115,7 +116,7 @@ func (m *Model) ask(text string, do func(*Model)) {
 }
 
 func New(g *game.Game) Model {
-	return Model{g: g, guild: true, tab: tabGuild, lastTick: time.Now(), lastSave: time.Now(), progress: &atomic.Int64{}, shown: &scrolled{}, chestPage: new(int), logMax: new(int),
+	return Model{g: g, guild: true, tab: tabGuild, lastTick: time.Now(), lastSave: time.Now(), progress: &atomic.Int64{}, shown: &scrolled{}, chestPage: new(int), chestSift: &chestFilter{}, logMax: new(int),
 		lastDeaths: g.Deaths, lastBosses: g.BossKills, crt: g.Guild.CRT}
 }
 

@@ -102,14 +102,64 @@ func chestOrder(stash []*game.Item) []*game.Item {
 	return items
 }
 
+// chestFilter is what the chest tab shows; zero shows everything. Slot, effect and class count from 1.
+type chestFilter struct {
+	slot, effect, class int
+	rarity              game.Rarity
+}
+
+func (f chestFilter) keeps(it *game.Item) bool {
+	return (f.slot == 0 || it.Slot == game.Slot(f.slot-1)) && (f.effect == 0 || it.EffectValue(game.Effect(f.effect-1)) > 0) &&
+		it.Rarity >= f.rarity && (f.class == 0 || game.Class(f.class-1).CanUse(it))
+}
+
+var slotKeys = [game.NumSlots]string{"weapon", "armor", "boots", "helmet", "shield"}
+
+// filterRows are the chest filters; changing one goes back to the first page.
+func (m Model) filterRows(sec string) []prepRow {
+	f := m.chestSift
+	all := lang.T("chest.filter.all")
+	turn := func(v *int, n int) func(int) {
+		return func(d int) { *v, *m.chestPage = (*v+d+n+1)%(n+1), 0 }
+	}
+	name := func(v int, label func(int) string) string {
+		if v == 0 {
+			return all
+		}
+		return label(v - 1)
+	}
+	return []prepRow{
+		cfgRow(sec, "chest.filter.slot", name(f.slot, func(i int) string { return lang.T("slot." + slotKeys[i]) }), turn(&f.slot, int(game.NumSlots))),
+		cfgRow(sec, "chest.filter.effect", name(f.effect, func(i int) string { return lang.T("effect.name." + effectKeys[i]) }), turn(&f.effect, int(game.NumEffects))),
+		cfgRow(sec, "chest.filter.rarity", lang.T("prep.min_rarity_value", f.rarity.Name()), func(d int) {
+			f.rarity, *m.chestPage = (f.rarity+game.Rarity(d)+game.NumRarities)%game.NumRarities, 0
+		}),
+		cfgRow(sec, "chest.filter.class", name(f.class, func(i int) string { return game.Class(i).Name() }), turn(&f.class, int(game.NumClasses))),
+	}
+}
+
 func (m Model) chestRows() []prepRow {
 	gd := m.g.Guild
 	chest := lang.T("prep.section.chest", len(gd.Stash))
 	if len(gd.Stash) == 0 {
 		return []prepRow{{section: chest, text: lang.T("chest.empty"), style: sMuted, desc: lang.T("chest.empty.desc")}}
 	}
-	var rows []prepRow
-	pages := max(1, (len(gd.Stash)+chestPageSize-1)/chestPageSize)
+	rows := m.filterRows(chest)
+	var items []*game.Item
+	for _, it := range chestOrder(gd.Stash) {
+		if m.chestSift.keeps(it) {
+			items = append(items, it)
+		}
+	}
+	if e := m.chestSift.effect; e > 0 {
+		slices.SortStableFunc(items, func(a, b *game.Item) int {
+			return cmp.Compare(b.EffectValue(game.Effect(e-1)), a.EffectValue(game.Effect(e-1)))
+		})
+	}
+	if len(items) == 0 {
+		return append(rows, prepRow{section: chest, text: lang.T("chest.filter.none"), style: sMuted, desc: lang.T("chest.filter.none.desc")})
+	}
+	pages := max(1, (len(items)+chestPageSize-1)/chestPageSize)
 	page := clamp(*m.chestPage, 0, pages-1)
 	*m.chestPage = page
 	if pages > 1 {
@@ -119,7 +169,6 @@ func (m Model) chestRows() []prepRow {
 		row.desc = lang.T("prep.chest_page.desc", chestPageSize)
 		rows = append(rows, row)
 	}
-	items := chestOrder(gd.Stash)
 	first := page * chestPageSize
 	for _, it := range items[first:min(len(items), first+chestPageSize)] {
 		sells := game.Num(it.SellPrice())

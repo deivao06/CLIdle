@@ -89,7 +89,8 @@ func TestChestRowsEquipAndSell(t *testing.T) {
 	g.Hero.Equip[game.Weapon] = nil
 	g.Guild.Stash = []*game.Item{{Slot: game.Weapon, Kind: game.Blade, Base: 5}, {Slot: game.Armor, Base: 3}}
 	m := New(g)
-	m.tab, m.cursor = tabChest, 0
+	m.tab = tabChest
+	m.cursor = len(m.filterRows(""))
 	m.prepKey("enter")
 	if m.pick == nil {
 		t.Fatal("enter did not ask which hero")
@@ -98,7 +99,7 @@ func TestChestRowsEquipAndSell(t *testing.T) {
 	if g.Hero.Equip[game.Weapon] == nil || len(g.Guild.Stash) != 1 {
 		t.Fatalf("enter did not equip: stash %d", len(g.Guild.Stash))
 	}
-	m.cursor = 0
+	m.cursor = len(m.filterRows(""))
 	m.prepKey("x")
 	if len(g.Guild.Stash) != 0 || g.Guild.Gold == 0 {
 		t.Fatalf("x did not sell: stash %d gold %d", len(g.Guild.Stash), g.Guild.Gold)
@@ -140,7 +141,8 @@ func TestSellingLegendaryAsksFirst(t *testing.T) {
 	g := game.New(1, game.Warrior)
 	g.Guild.Stash = []*game.Item{{Slot: game.Armor, Base: 3, Rarity: game.Legendary}}
 	m := New(g)
-	m.tab, m.cursor = tabChest, 0
+	m.tab = tabChest
+	m.cursor = len(m.filterRows(""))
 	m.prepKey("x")
 	if len(g.Guild.Stash) != 1 || m.confirmDo == nil {
 		t.Fatalf("legendary sold without asking: stash %d", len(g.Guild.Stash))
@@ -513,15 +515,42 @@ func TestChestDaggerAsksWhichHand(t *testing.T) {
 	g.Guild.Stash = []*game.Item{add}
 	m := New(g)
 	m.w, m.h = 100, 30
-	m.tab, m.cursor = tabChest, 0
+	m.tab = tabChest
+	m.cursor = len(m.filterRows(""))
 	m.prepKey("enter")
 	if rows := m.rows(); m.pick == nil || len(rows) != 3 {
 		t.Fatalf("the rogue should get a row per hand and the warrior one: %d rows", len(rows))
 	}
-	t.Log("\n" + m.View())
 	m.cursor = 1
 	m.prepKey("enter")
 	if g.Hero.Equip[game.Weapon] != main || g.Hero.Equip[game.Shield] != add || len(g.Guild.Stash) != 1 || g.Guild.Stash[0] != off {
 		t.Fatalf("the dagger did not go to the off-hand: stash %v", g.Guild.Stash)
+	}
+}
+
+func TestChestFiltersHideItems(t *testing.T) {
+	g := game.New(1, game.Warrior)
+	crit := &game.Item{Slot: game.Boots, Base: 2, Rarity: game.Rare, Effects: []game.ItemEffect{{Kind: game.Crit, Value: 5}}}
+	g.Guild.Stash = []*game.Item{{Slot: game.Weapon, Kind: game.Blade, Base: 5}, {Slot: game.Weapon, Kind: game.Staff, Base: 5}, crit}
+	m := New(g)
+	m.w, m.h = 100, 30
+	m.tab = tabChest
+	items := func() int { return len(m.rows()) - len(m.filterRows("")) }
+	if items() != 3 {
+		t.Fatalf("no filter should show all 3 items, got %d", items())
+	}
+	m.chestSift.class = int(game.Warrior) + 1
+	if items() != 2 {
+		t.Fatalf("the warrior filter should hide the staff, got %d", items())
+	}
+	m.chestSift.class, m.chestSift.effect = 0, int(game.Crit)+1
+	if items() != 1 {
+		t.Fatalf("the crit filter should keep only the boots, got %d", items())
+	}
+	m.chestSift.effect = 0
+	m.cursor = 0
+	m.prepKey("enter")
+	if m.chestSift.slot != int(game.Weapon)+1 || items() != 2 {
+		t.Fatalf("enter on Type should show weapons only, got slot %d and %d items", m.chestSift.slot, items())
 	}
 }
